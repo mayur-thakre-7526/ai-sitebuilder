@@ -69,6 +69,14 @@ class BusinessSource extends Model
 
     protected static function booted(): void
     {
+        static::updated(function (BusinessSource $source): void {
+            if (! $source->wasChanged(['extracted_text', 'status', 'identity_status'])) {
+                return;
+            }
+
+            $source->invalidateUnsupportedFacts();
+        });
+
         static::deleting(function (BusinessSource $source): void {
             // Preserve BusinessFact rows while invalidating confirmed facts tied to the removed source.
             $source->facts()
@@ -80,6 +88,42 @@ class BusinessSource extends Model
 
             $source->business?->invalidateFactConfirmation();
         });
+    }
+
+    public function invalidateUnsupportedFacts(): void
+    {
+        $sourceIsUsable = $this->status === self::STATUS_PROCESSED
+            && $this->identity_status === self::IDENTITY_ACCEPTED
+            && trim((string) $this->extracted_text) !== '';
+
+        $normalizedSourceText = trim((string) preg_replace('/\s+/u', ' ', (string) $this->extracted_text));
+        $invalidatedAny = false;
+
+        foreach ($this->facts()->where('status', '!=', BusinessFact::STATUS_REJECTED)->get() as $fact) {
+            $stillSupported = false;
+
+            if ($sourceIsUsable) {
+                $rawEvidence = trim((string) $fact->evidence);
+                $rawEvidence = preg_replace('/^\[AI-extracted source text\]\s*/i', '', $rawEvidence) ?? $rawEvidence;
+                $normalizedEvidence = trim((string) preg_replace('/\s+/u', ' ', $rawEvidence));
+
+                $stillSupported = $normalizedEvidence !== ''
+                    && mb_stripos($normalizedSourceText, $normalizedEvidence, 0, 'UTF-8') !== false;
+            }
+
+            if (! $stillSupported) {
+                $fact->status = $this->identity_status === self::IDENTITY_ACCEPTED
+                    ? BusinessFact::STATUS_PENDING
+                    : BusinessFact::STATUS_REJECTED;
+                $fact->confirmed_at = null;
+                $fact->save();
+                $invalidatedAny = true;
+            }
+        }
+
+        if ($invalidatedAny || ! $sourceIsUsable) {
+            $this->business?->invalidateFactConfirmation();
+        }
     }
 
     public function business(): BelongsTo

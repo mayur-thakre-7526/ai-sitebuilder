@@ -5,6 +5,7 @@ use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FactController;
 use App\Http\Controllers\ResearchController;
+use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -62,4 +63,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/businesses/{business}/facts/{fact}/reject', [FactController::class, 'rejectFact'])
         ->middleware('throttle:60,1')
         ->name('businesses.facts.reject');
+
+    Route::get('/businesses/{business}/website/generate', [WebsiteController::class, 'showGenerationForm'])
+        ->name('businesses.website.create');
+    Route::post('/businesses/{business}/website/generate', [WebsiteController::class, 'generate'])
+        ->middleware('throttle:10,1')
+        ->name('businesses.website.generate');
+
+    Route::get('/websites/{website}/preview', [WebsiteController::class, 'preview'])
+        ->name('websites.preview');
+    Route::get('/websites/{website}/images/{source}', [WebsiteController::class, 'previewImage'])
+        ->name('websites.images.show');
 });

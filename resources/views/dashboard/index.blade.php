@@ -82,6 +82,12 @@
                                 <p class="mt-3 text-xs text-[#64748B]">
                                     Created {{ $business->created_at->format('M j, Y') }}
                                 </p>
+
+                                @if ($business->website !== null)
+                                    <p class="mt-1.5 text-xs font-medium text-[#4F46E5]">
+                                        Website: {{ ucfirst($business->website->status) }} ({{ ucfirst($business->website->theme) }})
+                                    </p>
+                                @endif
                             </div>
 
                             <div class="mt-6 flex flex-col gap-2 border-t border-[#E2E8F0] pt-4">
@@ -91,12 +97,28 @@
                                 >
                                     View Business
                                 </a>
-                                <a
-                                    href="{{ $business->hasConfirmedIdentity() ? route('businesses.facts.show', $business) : route('businesses.identity.show', $business) }}"
-                                    class="inline-flex w-full items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#4F46E5] transition-colors hover:bg-[#EEF2FF]"
-                                >
-                                    {{ $business->hasConfirmedFacts() ? 'Review Confirmed Facts' : ($business->hasConfirmedIdentity() ? 'Review Facts' : 'Confirm Identity & Facts') }}
-                                </a>
+                                @if ($business->website !== null)
+                                    <a
+                                        href="{{ route('websites.preview', $business->website) }}"
+                                        class="inline-flex w-full items-center justify-center rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4338CA]"
+                                    >
+                                        View Website
+                                    </a>
+                                @elseif ($business->hasConfirmedFacts())
+                                    <a
+                                        href="{{ route('businesses.website.create', $business) }}"
+                                        class="inline-flex w-full items-center justify-center rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4338CA]"
+                                    >
+                                        Generate Website
+                                    </a>
+                                @else
+                                    <a
+                                        href="{{ $business->hasConfirmedIdentity() ? route('businesses.facts.show', $business) : route('businesses.identity.show', $business) }}"
+                                        class="inline-flex w-full items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#4F46E5] transition-colors hover:bg-[#EEF2FF]"
+                                    >
+                                        {{ $business->hasConfirmedIdentity() ? 'Review Facts' : 'Confirm Identity & Facts' }}
+                                    </a>
+                                @endif
                             </div>
                         </article>
                     @endforeach

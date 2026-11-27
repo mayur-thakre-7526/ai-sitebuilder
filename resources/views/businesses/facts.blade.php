@@ -383,8 +383,25 @@
                     <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
                         <p class="font-semibold">Business information confirmed ({{ $business->facts_confirmed_at->format('M j, Y g:i A') }})</p>
                         <p class="mt-1">
-                            Your confirmed facts are saved and ready for website generation in Phase 6. Editing any fact or changing accepted sources will require re-approval.
+                            Your confirmed facts are saved and ready for website generation. Editing any fact or changing accepted sources will require re-approval.
                         </p>
+                        <div class="mt-4">
+                            @if ($business->website !== null)
+                                <a
+                                    href="{{ route('websites.preview', $business->website) }}"
+                                    class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4338CA]"
+                                >
+                                    View Website Preview
+                                </a>
+                            @else
+                                <a
+                                    href="{{ route('businesses.website.create', $business) }}"
+                                    class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4338CA]"
+                                >
+                                    Generate Website
+                                </a>
+                            @endif
+                        </div>
                     </div>
                 @endif
 

@@ -32,12 +32,13 @@ Currently under development (Phase 1 foundation complete).
   - Up to 5 documents (`PDF`, `TXT`, `CSV`, max `10 MB` each)
   - Up to 5 photos (`JPG`, `JPEG`, `PNG`, `WebP`, max `5 MB` each)
   - `25 MB` combined upload size limit stored privately on the `local` filesystem disk (`storage/app/private`)
-- Automated foundation, authentication, onboarding, research, and fact verification tests
+- AI website generation from owner-confirmed facts with theme selection (`classic`, `professional`, `modern`), database persistence (`websites` and `website_sections`), reusable Blade section templates, and owner-only private preview (`WebsiteController`, `WebsiteGenerationService`, `Website`, `WebsiteSection`)
+- Automated foundation, authentication, onboarding, research, fact verification, and website generation tests
 
-*(Note: Website generation, section regeneration, public publishing, password reset, email verification, and live browser visual verification are not implemented/verified yet. Business fact confirmation represents owner approval of source-backed evidence, not independent third-party verification. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
+*(Note: Website editing, section regeneration, public publishing, password reset, email verification, and live browser visual verification are not implemented/verified yet. Business fact confirmation represents owner approval of source-backed evidence, not independent third-party verification. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
 
 ## Source Processing & External APIs
-- **Gemini Configuration:** Set `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`) in `.env`. Used via Laravel HTTP Client (`x-goog-api-key` header) for PDF and image extraction.
+- **Gemini Configuration:** Set `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`) in `.env`. Used via Laravel HTTP Client (`x-goog-api-key` header) for PDF/image extraction and structured website planning.
 - **Tavily Web Search Configuration:** Set `TAVILY_API_KEY` in `.env` (`Authorization: Bearer` header, `POST https://api.tavily.com/search` with `search_depth: basic` and `include_answer: false`) for up to 2 bounded queries (max 5 results each) per research run. Free-tier Tavily plans have monthly credit and rate limits (`HTTP 429` / `432`), so queries are bounded and deduplicated.
 - **Supported Extraction Formats:** `TXT` and `CSV` (native PHP parsing), `PDF` and `JPG`/`JPEG`/`PNG`/`WebP` (Gemini multimodal input), and public `http://`/`https://` web pages (SSRF-guarded `SafeUrlFetcher` + PHP DOM).
 - **Blocked Websites Fallback:** Social/Google Business profiles that return HTTP 401/403/429, login gates, or CAPTCHAs are marked `blocked` cleanly without bypassing restrictions; owners can paste text or upload a screenshot manually.
@@ -45,7 +46,6 @@ Currently under development (Phase 1 foundation complete).
 - **Consent & Privacy:** External processing requires explicit server-validated user consent before sending uploaded documents/images to Gemini or business name/city to Tavily. All extracted outputs remain unverified evidence until Phase 5.
 
 ## Planned Features
-- AI website generation
 - Website editing
 - Section regeneration
 - Public website publishing
@@ -55,6 +55,11 @@ Currently under development (Phase 1 foundation complete).
 2. **Extract Facts (`POST /businesses/{id}/facts/extract`):** With explicit user consent, Gemini extracts structured JSON facts strictly from **accepted, processed** sources; the server verifies every source ID, allowed field, verbatim evidence quote, and exact factual value.
 3. **Detect Conflicts & Handle Missing Fields (`/businesses/{id}/facts`):** Deterministic PHP rules (`FactVerificationService`) flag differing single-value fields (phone formatting differences like spaces/dashes do not trigger false conflicts, while differing addresses/phones/comparable prices are flagged). Missing optional details can be added manually or omitted without inventing placeholders.
 4. **Confirm & Finalize:** Owners confirm or reject candidates and approve the final dataset (`facts_confirmed_at`). Any source change, new research run, or fact edit invalidates stale approval until re-confirmed.
+
+## AI Website Generation & Private Preview
+1. **Generate (`/businesses/{id}/website/generate`):** Available once business identity and facts are confirmed and all source evidence remains valid. Owners optionally select uploaded photos for the gallery and grant AI consent.
+2. **Controlled Planning & Themes:** Gemini selects a theme (`classic`, `professional`, or `modern`), section order, predefined headings, layouts, and confirmed fact IDs—never raw HTML or new business facts.
+3. **Private Preview (`/websites/{id}/preview`):** Renders the standalone website (`hero`, `about`, `services`, `products`, `pricing`, `gallery`, `business_hours`, `location`, `contact`, `social_links`) for the authenticated owner only, serving selected private photos through an authorized owner-only route while leaving the site in `draft` status until Phase 7 publishing.
 
 ## Local Setup
 

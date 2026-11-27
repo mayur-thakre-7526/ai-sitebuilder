@@ -11,6 +11,7 @@ class DashboardController extends Controller
     {
         $businesses = $request->user()
             ->businesses()
+            ->with('website')
             ->latest()
             ->get();
 

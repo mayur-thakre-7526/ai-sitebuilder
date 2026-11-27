@@ -198,4 +198,23 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    // Show an honest loading state and prevent duplicate form clicks during website generation.
+    const generateForm = document.querySelector('[data-generate-form]');
+    if (generateForm) {
+        generateForm.addEventListener('submit', () => {
+            const submitButton = generateForm.querySelector('[data-generate-submit]');
+            const loadingText = document.getElementById('generate-loading');
+
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.classList.add('opacity-60', 'cursor-not-allowed');
+                submitButton.textContent = 'Generating Website...';
+            }
+
+            if (loadingText) {
+                loadingText.classList.remove('hidden');
+            }
+        });
+    }
 });

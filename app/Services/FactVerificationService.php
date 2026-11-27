@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Business;
 use App\Models\BusinessFact;
+use App\Models\BusinessSource;
 use Illuminate\Support\Collection;
 
 class FactVerificationService
@@ -111,7 +112,7 @@ class FactVerificationService
             $reasons[] = 'Business identity must be confirmed before finalizing facts.';
         }
 
-        $facts = $business->facts()->get();
+        $facts = $business->facts()->with('source')->get();
 
         $hasConfirmedName = $facts->contains(
             fn (BusinessFact $fact) => $fact->field === 'business_name' && $fact->status === BusinessFact::STATUS_CONFIRMED
@@ -129,10 +130,46 @@ class FactVerificationService
             $reasons[] = 'All pending candidate facts must be confirmed or rejected before finalizing.';
         }
 
+        foreach ($facts->where('status', BusinessFact::STATUS_CONFIRMED) as $confirmedFact) {
+            if (! $this->isFactEvidenceValid($confirmedFact)) {
+                $reasons[] = 'One or more confirmed extracted facts rely on missing, rejected, or changed source evidence.';
+                break;
+            }
+        }
+
         return [
             'ready' => count($reasons) === 0,
             'reasons' => $reasons,
         ];
+    }
+
+    public function isFactEvidenceValid(BusinessFact $fact): bool
+    {
+        if ($fact->origin !== BusinessFact::ORIGIN_EXTRACTED_SOURCE) {
+            return true;
+        }
+
+        $source = $fact->source;
+
+        if ($source === null) {
+            return false;
+        }
+
+        if ($source->identity_status !== BusinessSource::IDENTITY_ACCEPTED
+            || $source->status !== BusinessSource::STATUS_PROCESSED) {
+            return false;
+        }
+
+        $rawEvidence = trim((string) $fact->evidence);
+        $rawEvidence = preg_replace('/^\[AI-extracted source text\]\s*/i', '', $rawEvidence) ?? $rawEvidence;
+        $normalizedEvidence = trim((string) preg_replace('/\s+/u', ' ', $rawEvidence));
+        $normalizedSource = trim((string) preg_replace('/\s+/u', ' ', (string) $source->extracted_text));
+
+        if ($normalizedEvidence === '' || $normalizedSource === '') {
+            return false;
+        }
+
+        return mb_stripos($normalizedSource, $normalizedEvidence, 0, 'UTF-8') !== false;
     }
 
     /**

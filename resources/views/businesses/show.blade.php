@@ -82,6 +82,21 @@
                     >
                         Review Facts
                     </a>
+                    @if ($business->website !== null)
+                        <a
+                            href="{{ route('websites.preview', $business->website) }}"
+                            class="inline-flex items-center justify-center rounded-lg border border-[#4F46E5] bg-[#EEF2FF] px-4 py-2 text-sm font-semibold text-[#4F46E5] shadow-xs transition-colors hover:bg-[#E0E7FF]"
+                        >
+                            View Website
+                        </a>
+                    @elseif ($business->hasConfirmedFacts())
+                        <a
+                            href="{{ route('businesses.website.create', $business) }}"
+                            class="inline-flex items-center justify-center rounded-lg border border-[#4F46E5] bg-[#EEF2FF] px-4 py-2 text-sm font-semibold text-[#4F46E5] shadow-xs transition-colors hover:bg-[#E0E7FF]"
+                        >
+                            Generate Website
+                        </a>
+                    @endif
                 </div>
             </div>
 
