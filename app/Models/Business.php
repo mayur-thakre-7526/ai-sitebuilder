@@ -13,6 +13,14 @@ class Business extends Model
 
     public const STATUS_DRAFT = 'draft';
 
+    public const STATUS_RESEARCHING = 'researching';
+
+    public const STATUS_RESEARCH_COMPLETED = 'research_completed';
+
+    public const STATUS_RESEARCH_PARTIAL = 'research_partial';
+
+    public const STATUS_NEEDS_INFORMATION = 'needs_information';
+
     protected $fillable = [
         'name',
         'city',

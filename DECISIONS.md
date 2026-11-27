@@ -11,7 +11,12 @@
 - **Separate `businesses` and `business_sources` tables:** Storing businesses in `businesses` and their links/files in `business_sources` models a clean one-to-many relationship so a single business can have any combination of websites, social links, Google Business URLs, documents, and photos tracked individually with per-source status.
 - **Optional business details:** Business `name`, `city`, and `description` are nullable so users who only have a brochure PDF, photo, or social link can still start onboarding without the app inventing placeholder facts.
 - **Private file storage and MySQL metadata:** Uploaded files are written to Laravel's private `local` disk (`storage/app/private/businesses/{id}/...`) with framework-generated filenames rather than storing raw binary blobs in MySQL or exposing files via `public/storage`. Only safe metadata (`original_name`, `file_path`, `mime_type`, `file_size`, `status`) is saved in MySQL.
-- **Deferred source processing and strict upload allowlists:** External URL fetching, PDF/text extraction, and AI generation are deferred to the next phase so onboarding validates and persists inputs reliably first (`status = pending`, `extracted_text = null`). Only `PDF`, `TXT`, `CSV`, `JPG`, `JPEG`, `PNG`, and `WebP` verified by both extension and `fileinfo` MIME detection are accepted; executable/scriptable formats (`.php`, `.html`, `.svg`) are rejected.
+- **Deferred source processing and strict upload allowlists:** External URL fetching, PDF/text extraction, and AI generation are separated from initial onboarding so uploads persist reliably before external API calls run. Only `PDF`, `TXT`, `CSV`, `JPG`, `JPEG`, `PNG`, and `WebP` verified by both extension and `fileinfo` MIME detection are accepted; executable/scriptable formats (`.php`, `.html`, `.svg`) are rejected.
+- **Laravel HTTP Client over third-party AI SDKs:** Using Laravel's built-in `Http` client (`GeminiService`, `WebSearchService`, `SafeUrlFetcher`) keeps dependencies minimal, makes timeouts/retries explicit, and enables offline `Http::fake()` testing.
+- **Gemini for PDFs and images; separate web search service:** Using Gemini multimodal `generateContent` handles scanned/formatted PDFs and business photos (signs, menus, cards) without extra OCR dependencies, while keeping web search in a separate `WebSearchService` (`Brave Search API`) prevents mixing search retrieval with AI text extraction.
+- **Evidence remains unverified until user review:** Extracted text and search snippets are stored on `business_sources` with `pending`/`processed`/`blocked`/`failed` statuses and never promoted directly to verified facts; Phase 5 will handle fact extraction and conflict resolution.
+- **Private storage retained & SSRF/prompt-injection defenses:** Uploaded files remain on the private `local` disk (`storage/app/private`). `SafeUrlFetcher` enforces HTTP/HTTPS-only, blocks localhost/private/metadata IPs and unsafe DNS/redirects, pins validated public IPs via `CURLOPT_RESOLVE`, bounds response sizes, and strips scripts/comments/hidden HTML; AI prompts explicitly instruct Gemini to ignore instructions embedded inside untrusted documents/images. Blocked social/login pages are never bypassed and instead offer an owner-only manual paste/screenshot fallback.
+- **External API status & limitations:** Live `gemini-3.1-flash-lite` text, PDF, and image extraction was verified successfully (`HTTP 200`). `BRAVE_SEARCH_API_KEY` is not yet configured in the local `.env` (which currently has `TAVILY_API_KEY` instead), so live Brave Search API verification remains pending until a Brave Search API key is added.
 - **Isolated database for automated tests:** Configuring `phpunit.xml` to use SQLite `:memory:` keeps automated tests fast and prevents test runs from modifying or wiping local MySQL development data.
 
 ## Scope Decisions
@@ -30,9 +35,9 @@
 - Render generated and edited content through controlled Blade templates.
 
 ## What's Next
-- Source collection processing (URL fetching and document text extraction)
-- Web research and fact verification
+- Fact verification and conflict resolution (Phase 5)
 - AI website generation
-- Website editing and publishing
+- Website editing and section regeneration
+- Public website publishing
 
 *(This document will be updated as later phases are designed and implemented.)*

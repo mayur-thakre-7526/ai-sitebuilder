@@ -9,6 +9,12 @@
         $socialSources = $business->sources->where('type', \App\Models\BusinessSource::TYPE_SOCIAL_MEDIA);
         $documentSources = $business->sources->where('type', \App\Models\BusinessSource::TYPE_DOCUMENT);
         $photoSources = $business->sources->where('type', \App\Models\BusinessSource::TYPE_IMAGE);
+        $manualSources = $business->sources->where('type', \App\Models\BusinessSource::TYPE_MANUAL);
+        $searchSources = $business->sources->where('type', \App\Models\BusinessSource::TYPE_WEB_SEARCH);
+
+        $totalSources = $business->sources->count();
+        $pendingCount = $business->sources->where('status', \App\Models\BusinessSource::STATUS_PENDING)->count();
+        $processedCount = $business->sources->where('status', \App\Models\BusinessSource::STATUS_PROCESSED)->count();
 
         $formatSize = static function (?int $bytes): string {
             if ($bytes === null) {
@@ -36,7 +42,17 @@
                 </div>
             @endif
 
-            <div class="mb-6">
+            @if ($errors->any())
+                <div role="alert" class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <ul class="space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <a
                     href="{{ route('dashboard') }}"
                     class="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-[#64748B] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
@@ -45,6 +61,13 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                     </svg>
                     Back to Dashboard
+                </a>
+
+                <a
+                    href="{{ route('businesses.research.show', $business) }}"
+                    class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-xs transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                >
+                    View Research Console
                 </a>
             </div>
 
@@ -56,7 +79,7 @@
                                 {{ $business->name ?: 'Untitled business' }}
                             </h1>
                             <span class="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4F46E5]">
-                                {{ ucfirst($business->status) }}
+                                {{ str_replace('_', ' ', ucfirst($business->status)) }}
                             </span>
                         </div>
                         @if ($business->city)
@@ -66,6 +89,18 @@
                             Created on {{ $business->created_at->format('M j, Y \a\t g:i A') }}
                         </p>
                     </div>
+
+                    <div class="flex flex-wrap gap-3 text-xs text-[#64748B]">
+                        <span class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5">
+                            Total sources: <strong class="text-[#0F172A]">{{ $totalSources }}</strong>
+                        </span>
+                        <span class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5">
+                            Pending: <strong class="text-[#0F172A]">{{ $pendingCount }}</strong>
+                        </span>
+                        <span class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5">
+                            Processed: <strong class="text-[#0F172A]">{{ $processedCount }}</strong>
+                        </span>
+                    </div>
                 </div>
 
                 @if ($business->description)
@@ -74,6 +109,63 @@
                         <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#0F172A]">{{ $business->description }}</p>
                     </div>
                 @endif
+            </div>
+
+            {{-- Start Research Card --}}
+            <div class="mt-8 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs sm:p-8">
+                <p class="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">Phase 4 &middot; Source Extraction &amp; Web Research</p>
+                <h2 class="mt-1 text-lg font-semibold text-[#0F172A]">Extract Sources &amp; Run Web Research</h2>
+                <p class="mt-2 text-sm text-[#64748B]">
+                    Extract readable details from your submitted links, documents, and photos, and run bounded web search queries when a business name is available.
+                </p>
+
+                <form method="POST" action="{{ route('businesses.research.start', $business) }}" class="mt-5 space-y-4">
+                    @csrf
+
+                    @if (trim((string) $business->name) === '')
+                        <div class="max-w-md">
+                            <label for="confirmed_name" class="block text-sm font-medium text-[#0F172A]">
+                                Business name for web search (optional)
+                            </label>
+                            <input
+                                id="confirmed_name"
+                                name="confirmed_name"
+                                type="text"
+                                value="{{ old('confirmed_name') }}"
+                                placeholder="Enter business name to enable web search"
+                                class="mt-1.5 block w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#0F172A] shadow-xs focus:border-[#4F46E5] focus:outline-2 focus:outline-offset-0 focus:outline-[#4F46E5]"
+                            >
+                        </div>
+                    @endif
+
+                    <label class="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-sm text-[#0F172A]">
+                        <input
+                            type="checkbox"
+                            name="consent"
+                            value="1"
+                            required
+                            class="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#4F46E5] focus:ring-[#4F46E5]"
+                        >
+                        <span>
+                            I confirm that submitted documents, images, and public business name/city may be sent to the configured AI (Gemini) and search (Brave) providers for source extraction and research.
+                        </span>
+                    </label>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                        >
+                            Start Research
+                        </button>
+                        <a
+                            href="{{ route('businesses.research.show', $business) }}"
+                            class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                        >
+                            Open Research Results
+                        </a>
+                    </div>
+                </form>
             </div>
 
             {{-- Submitted Sources --}}
@@ -123,15 +215,19 @@
                 <div class="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs">
                     <h2 class="text-lg font-semibold text-[#0F172A]">Uploaded Documents &amp; Photos</h2>
 
-                    @if ($documentSources->isEmpty() && $photoSources->isEmpty())
+                    @if ($documentSources->isEmpty() && $photoSources->isEmpty() && $manualSources->isEmpty())
                         <p class="mt-3 text-sm text-[#64748B]">No files were uploaded.</p>
                     @else
                         <ul class="mt-4 space-y-3">
-                            @foreach ($documentSources->merge($photoSources) as $source)
+                            @foreach ($documentSources->merge($photoSources)->merge($manualSources) as $source)
                                 <li class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-                                            {{ $source->type === \App\Models\BusinessSource::TYPE_DOCUMENT ? 'Document' : 'Photo' }}
+                                            {{ match ($source->type) {
+                                                \App\Models\BusinessSource::TYPE_DOCUMENT => 'Document',
+                                                \App\Models\BusinessSource::TYPE_MANUAL => 'Manual Note',
+                                                default => 'Photo',
+                                            } }}
                                         </span>
                                         <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
                                             {{ ucfirst($source->status) }}
@@ -140,9 +236,11 @@
                                     <p class="mt-1.5 truncate text-sm font-medium text-[#0F172A]">
                                         {{ $source->original_name }}
                                     </p>
-                                    <p class="mt-0.5 text-xs text-[#64748B]">
-                                        {{ $source->mime_type }}@if ($source->file_size !== null) &middot; {{ $formatSize($source->file_size) }}@endif
-                                    </p>
+                                    @if ($source->mime_type || $source->file_size !== null)
+                                        <p class="mt-0.5 text-xs text-[#64748B]">
+                                            {{ $source->mime_type }}@if ($source->file_size !== null) &middot; {{ $formatSize($source->file_size) }}@endif
+                                        </p>
+                                    @endif
                                 </li>
                             @endforeach
                         </ul>
@@ -150,14 +248,16 @@
                 </div>
             </div>
 
-            {{-- Upcoming Step Notice --}}
-            <div class="mt-8 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs">
-                <p class="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">Next Step (Upcoming Phase)</p>
-                <h2 class="mt-1 text-lg font-semibold text-[#0F172A]">Research &amp; Fact Extraction</h2>
-                <p class="mt-2 text-sm text-[#64748B]">
-                    All submitted links and uploaded files are saved with a <strong class="text-[#0F172A]">pending</strong> status. External URL fetching, document text extraction, web research, and fact verification will be processed in the next development phase.
-                </p>
-            </div>
+            @if ($searchSources->isNotEmpty())
+                <div class="mt-6 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="text-lg font-semibold text-[#0F172A]">Discovered Web Search Snippets</h2>
+                        <a href="{{ route('businesses.research.show', $business) }}" class="text-sm font-semibold text-[#4F46E5] hover:underline">
+                            Inspect all ({{ $searchSources->count() }})
+                        </a>
+                    </div>
+                </div>
+            @endif
         </div>
     </section>
 @endsection

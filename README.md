@@ -29,9 +29,16 @@ Currently under development (Phase 1 foundation complete).
   - Up to 5 documents (`PDF`, `TXT`, `CSV`, max `10 MB` each)
   - Up to 5 photos (`JPG`, `JPEG`, `PNG`, `WebP`, max `5 MB` each)
   - `25 MB` combined upload size limit stored privately on the `local` filesystem disk (`storage/app/private`)
-- Automated foundation, authentication, and business onboarding tests
+- Automated foundation, authentication, business onboarding, and source research tests
 
-*(Note: Source scraping/extraction, web search, fact verification, AI website generation, password reset, email verification, and live browser visual verification are not implemented yet. Uploaded sources remain in `pending` status until Phase 4. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
+*(Note: Fact verification, conflict resolution, AI website generation, section regeneration, public publishing, password reset, email verification, and live browser visual verification are not implemented/verified yet. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
+
+## Source Processing & External APIs
+- **Gemini Configuration:** Set `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`) in `.env`. Used via Laravel HTTP Client (`x-goog-api-key` header) for PDF and image extraction.
+- **Brave Search Configuration:** Set `BRAVE_SEARCH_API_KEY` in `.env` (`X-Subscription-Token` header, `https://api.search.brave.com/res/v1/web/search`) for up to 2 bounded search queries (5 results each) per research run.
+- **Supported Extraction Formats:** `TXT` and `CSV` (native PHP parsing), `PDF` and `JPG`/`JPEG`/`PNG`/`WebP` (Gemini multimodal input), and public `http://`/`https://` web pages (SSRF-guarded `SafeUrlFetcher` + PHP DOM).
+- **Blocked Websites Fallback:** Social/Google Business profiles that return HTTP 401/403/429, login gates, or CAPTCHAs are marked `blocked` cleanly without bypassing restrictions; owners can paste text or upload a screenshot manually.
+- **Consent & Privacy:** External processing requires explicit user consent before sending uploaded documents/images to Gemini or business name/city to Brave Search. All extracted outputs remain unverified evidence until Phase 5.
 
 ## Planned Features
 - Business information collection

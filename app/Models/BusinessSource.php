@@ -20,7 +20,19 @@ class BusinessSource extends Model
 
     public const TYPE_IMAGE = 'image';
 
+    public const TYPE_WEB_SEARCH = 'web_search';
+
+    public const TYPE_MANUAL = 'manual';
+
     public const STATUS_PENDING = 'pending';
+
+    public const STATUS_PROCESSING = 'processing';
+
+    public const STATUS_PROCESSED = 'processed';
+
+    public const STATUS_BLOCKED = 'blocked';
+
+    public const STATUS_FAILED = 'failed';
 
     protected $fillable = [
         'type',
@@ -29,8 +41,19 @@ class BusinessSource extends Model
         'file_path',
         'mime_type',
         'file_size',
+        'extracted_text',
+        'error_message',
         'status',
+        'processed_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'file_size' => 'integer',
+            'processed_at' => 'datetime',
+        ];
+    }
 
     public function business(): BelongsTo
     {
