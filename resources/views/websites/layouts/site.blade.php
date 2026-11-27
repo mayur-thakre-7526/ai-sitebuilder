@@ -1,6 +1,6 @@
 @php
     $heroSection = $sections->firstWhere('type', \App\Models\WebsiteSection::TYPE_HERO);
-    $siteName = $heroSection?->content['heading'] ?? ($business->name ?: 'Business Website');
+    $siteName = $heroSection?->content['heading'] ?? ($businessName ?? ($business->name ?? 'Business Website'));
 
     $navLabels = [
         'about' => 'About',
@@ -48,6 +48,7 @@
                     'themeConfig' => $themeConfig,
                     'website' => $website,
                     'sections' => $sections,
+                    'isPublic' => $isPublic ?? false,
                 ])
             @endif
         @endforeach

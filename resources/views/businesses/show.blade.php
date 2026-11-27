@@ -83,11 +83,21 @@
                         Review Facts
                     </a>
                     @if ($business->website !== null)
+                        @if ($business->website->isPublished())
+                            <a
+                                href="{{ route('sites.show', $business->website->slug) }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700"
+                            >
+                                Open Live Website
+                            </a>
+                        @endif
                         <a
                             href="{{ route('websites.preview', $business->website) }}"
                             class="inline-flex items-center justify-center rounded-lg border border-[#4F46E5] bg-[#EEF2FF] px-4 py-2 text-sm font-semibold text-[#4F46E5] shadow-xs transition-colors hover:bg-[#E0E7FF]"
                         >
-                            View Website
+                            Preview Website
                         </a>
                         <a
                             href="{{ route('websites.edit', $business->website) }}"

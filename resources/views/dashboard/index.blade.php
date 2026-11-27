@@ -84,9 +84,22 @@
                                 </p>
 
                                 @if ($business->website !== null)
-                                    <p class="mt-1.5 text-xs font-medium text-[#4F46E5]">
-                                        Website: {{ ucfirst($business->website->status) }} ({{ ucfirst($business->website->theme) }})
+                                    @php
+                                        $pubStatus = $publishingStatuses[$business->id] ?? null;
+                                    @endphp
+                                    <p class="mt-2">
+                                        <span class="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $pubStatus['badge_class'] ?? 'bg-[#EEF2FF] text-[#4F46E5]' }}">
+                                            {{ $pubStatus['label'] ?? ucfirst($business->website->status) }}
+                                        </span>
                                     </p>
+                                    @if ($business->website->isPublished())
+                                        <p class="mt-1 truncate text-xs text-[#64748B]">
+                                            Live:
+                                            <a href="{{ route('sites.show', $business->website->slug) }}" target="_blank" rel="noopener noreferrer" class="font-mono text-[#4F46E5] hover:underline">
+                                                /sites/{{ $business->website->slug }}
+                                            </a>
+                                        </p>
+                                    @endif
                                 @endif
                             </div>
 
@@ -98,12 +111,22 @@
                                     View Business
                                 </a>
                                 @if ($business->website !== null)
+                                    @if ($business->website->isPublished())
+                                        <a
+                                            href="{{ route('sites.show', $business->website->slug) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex w-full items-center justify-center rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+                                        >
+                                            Open Live Website
+                                        </a>
+                                    @endif
                                     <div class="grid grid-cols-2 gap-2">
                                         <a
                                             href="{{ route('websites.preview', $business->website) }}"
                                             class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4338CA]"
                                         >
-                                            View Website
+                                            Preview Website
                                         </a>
                                         <a
                                             href="{{ route('websites.edit', $business->website) }}"

@@ -58,6 +58,13 @@ class Website extends Model
         return $this->hasMany(WebsiteSection::class)->orderBy('sort_order');
     }
 
+    public function isPublished(): bool
+    {
+        return $this->status === self::STATUS_PUBLISHED
+            && is_array($this->published_content)
+            && count($this->published_content) > 0;
+    }
+
     public static function generateUniqueSlug(string $businessName, ?int $ignoreWebsiteId = null): string
     {
         $base = Str::slug($businessName);

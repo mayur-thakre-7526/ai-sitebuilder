@@ -248,4 +248,57 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Copy public website URL to clipboard with honest error feedback if clipboard API fails.
+    document.querySelectorAll('[data-copy-url]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const url = button.getAttribute('data-copy-url') || '';
+            const statusTargetId = button.getAttribute('data-copy-status-id') || '';
+            const statusEl = statusTargetId ? document.getElementById(statusTargetId) : null;
+
+            const showStatus = (message, isError = false) => {
+                if (!statusEl) {
+                    return;
+                }
+                statusEl.textContent = message;
+                statusEl.classList.remove('hidden', 'text-emerald-700', 'text-red-700');
+                statusEl.classList.add(isError ? 'text-red-700' : 'text-emerald-700');
+            };
+
+            if (!url || !navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+                showStatus('Clipboard access is unavailable here. Copy the URL shown above manually.', true);
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(url);
+                showStatus('Public URL copied to clipboard.');
+            } catch {
+                showStatus('Could not copy automatically. Please select and copy the URL manually.', true);
+            }
+        });
+    });
+
+    // Prevent duplicate publish / unpublish submissions.
+    document.querySelectorAll('[data-publish-form]').forEach((form) => {
+        form.addEventListener('submit', () => {
+            const btn = form.querySelector('[data-publish-submit]');
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+                btn.textContent = 'Publishing...';
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-unpublish-form]').forEach((form) => {
+        form.addEventListener('submit', () => {
+            const btn = form.querySelector('[data-unpublish-submit]');
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+                btn.textContent = 'Unpublishing...';
+            }
+        });
+    });
 });

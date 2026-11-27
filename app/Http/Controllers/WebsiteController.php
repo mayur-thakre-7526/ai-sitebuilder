@@ -7,6 +7,7 @@ use App\Models\BusinessSource;
 use App\Models\Website;
 use App\Models\WebsiteSection;
 use App\Services\WebsiteGenerationService;
+use App\Services\WebsitePublishingService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
 class WebsiteController extends Controller
 {
     public function __construct(
-        private readonly WebsiteGenerationService $generationService
+        private readonly WebsiteGenerationService $generationService,
+        private readonly WebsitePublishingService $publishingService
     ) {}
 
     public function showGenerationForm(Request $request, Business $business): View|RedirectResponse
@@ -132,6 +134,8 @@ class WebsiteController extends Controller
             'themeConfig' => $themeConfig,
             'sections' => $visibleSections,
             'isOutdated' => $isOutdated,
+            'publishingStatus' => $this->publishingService->statusSummary($website),
+            'publishEligibility' => $this->publishingService->verifyPublishEligibility($website),
         ]);
     }
 

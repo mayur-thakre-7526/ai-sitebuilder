@@ -12,10 +12,15 @@
 
             <div class="mt-6 {{ $layout === 'centered' ? 'mx-auto grid max-w-4xl grid-cols-1 gap-6 sm:grid-cols-2' : 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3' }}">
                 @foreach ($items as $item)
-                    @if (! empty($item['source_id']))
+                    @php
+                        $imageUrl = (! empty($isPublic) && ! empty($item['token']))
+                            ? route('sites.images.show', [$website->slug, $item['token']])
+                            : (! empty($item['source_id']) ? route('websites.images.show', [$website, $item['source_id']]) : null);
+                    @endphp
+                    @if ($imageUrl !== null)
                         <figure class="overflow-hidden rounded-xl shadow-2xs {{ $themeConfig['surface_class'] }}">
                             <img
-                                src="{{ route('websites.images.show', [$website, $item['source_id']]) }}"
+                                src="{{ $imageUrl }}"
                                 alt="{{ $item['alt'] ?? 'Business photo' }}"
                                 class="h-56 w-full object-cover"
                             >

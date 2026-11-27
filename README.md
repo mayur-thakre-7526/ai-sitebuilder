@@ -34,9 +34,10 @@ Currently under development (Phase 1 foundation complete).
   - `25 MB` combined upload size limit stored privately on the `local` filesystem disk (`storage/app/private`)
 - AI website generation from owner-confirmed facts with theme selection (`classic`, `professional`, `modern`), database persistence (`websites` and `website_sections`), reusable Blade section templates, and owner-only private preview (`WebsiteController`, `WebsiteGenerationService`, `Website`, `WebsiteSection`)
 - Interactive website editor with section customization, theme switching, visibility/order controls, optional section addition, gallery photo selection, single-section AI regeneration, and explicit outdated-draft synchronization (`WebsiteEditorController`, `WebsiteEditorService`)
-- Automated foundation, authentication, onboarding, research, fact verification, website generation, and website editor tests
+- Public website publishing with sanitized `published_content` snapshots, guest-accessible `/sites/{slug}` rendering, GD-sanitized tokenized public image delivery (`/sites/{slug}/images/{token}`), republishing with draft isolation, and unpublishing (`WebsitePublishingController`, `PublicWebsiteController`, `WebsitePublishingService`)
+- Automated foundation, authentication, onboarding, research, fact verification, website generation, website editor, and website publishing tests
 
-*(Note: Public website publishing, custom domains, password reset, email verification, and live browser visual verification are not implemented/verified yet. Business fact confirmation represents owner approval of source-backed evidence, not independent third-party verification. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
+*(Note: Custom domains, password reset, email verification, live production hosting deployment, and live browser visual verification are not implemented/verified yet. Business fact confirmation represents owner approval of source-backed evidence, not independent third-party verification. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
 
 ## Source Processing & External APIs
 - **Gemini Configuration:** Set `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`) in `.env`. Used via Laravel HTTP Client (`x-goog-api-key` header) for PDF/image extraction, full-site planning, and single-section regeneration.
@@ -47,7 +48,7 @@ Currently under development (Phase 1 foundation complete).
 - **Consent & Privacy:** External processing requires explicit server-validated user consent before sending uploaded documents/images or confirmed section facts to Gemini or business name/city to Tavily.
 
 ## Planned Features
-- Public website publishing (Phase 8)
+- Production hosting deployment & live visual QA (Phase 9)
 
 ## Identity Review & Fact Verification Workflow
 1. **Confirm Identity (`/businesses/{id}/identity`):** Review collected sources individually (`accepted`, `rejected`, `unreviewed`) to avoid mixing similarly named businesses in different cities.
@@ -63,7 +64,14 @@ Currently under development (Phase 1 foundation complete).
 ## Website Editor & Draft Synchronization
 1. **Editor (`/websites/{id}/edit`):** Owners can switch themes (`classic`, `professional`, `modern`) without regenerating the site, show/hide optional sections (Hero remains required), reorder sections (`Move Up` / `Move Down`), add eligible missing sections, customize headings/layouts/item order from confirmed facts, and attach or remove private gallery photos (removed photos immediately lose preview access).
 2. **Single-Section AI Regeneration (`POST /websites/{id}/sections/{section}/regenerate`):** With explicit consent and optional style preference (`concise`, `professional`, `detailed`), sends Gemini only confirmed facts relevant to that section and validates the response against `WebsiteSection` allowlists and `expected_section_hash` / transactional lock checks so unrelated sections and newer manual edits stay preserved.
-3. **Draft Synchronization (`POST /websites/{id}/synchronize`):** When business facts change after generation, the draft shows an outdated warning and offers **"Update website with confirmed information"** once facts are finalized again—updating sections with current confirmed values while preserving theme, slug, ordering, and compatible layouts (and hiding sections that no longer have confirmed facts). Remaining publishing capabilities stay deferred to Phase 8.
+3. **Draft Synchronization (`POST /websites/{id}/synchronize`):** When business facts change after generation, the draft shows an outdated warning and offers **"Update website with confirmed information"** once facts are finalized again—updating sections with current confirmed values while preserving theme, slug, ordering, and compatible layouts (and hiding sections that no longer have confirmed facts).
+
+## Public Website Publishing & Production Readiness
+1. **Publishing (`/sites/{slug}` via `POST /websites/{id}/publish`):** Validates current business identity, finalized facts, non-outdated `facts_hash`, visible Hero section, allowlisted theme/layouts, and explicit publication consent before storing a sanitized JSON snapshot in `websites.published_content` (no new Gemini API call required).
+2. **Draft vs Published Isolation & Republishing:** Edits made after publishing update only the private draft and trigger an **"Unpublished changes"** indicator (`content_hash` comparison). The live site continues serving the last published snapshot at the same `slug` until the owner explicitly clicks **Publish Changes** (republish) or **Unpublish Website**.
+3. **Unpublishing (`POST /websites/{id}/unpublish`):** Clears `published_content` and `published_at`, resets `status` to `draft`, deletes published image copies, and immediately returns HTTP `404` for `/sites/{slug}` and `/sites/{slug}/images/{token}` while preserving all editable draft sections and `slug`.
+4. **Safe Public Image Delivery (`/sites/{slug}/images/{token}`):** Original private uploads (`storage/app/private/businesses/...`) are never exposed via `storage:link`. On publish, explicitly selected gallery photos are decoded and re-encoded through PHP GD to strip metadata and saved under private tokenized copies served only while active in `published_content`.
+5. **Production Environment & Current Deployment Status:** Currently verified on **localhost** only (not yet accessible over the public internet). Production deployment requires PHP `>= 8.3` with `gd`, `fileinfo`, `pdo_mysql`, `curl`, `openssl`, `mbstring`, MySQL 8.0, `APP_ENV=production`, `APP_DEBUG=false`, valid `APP_KEY` and HTTPS `APP_URL`, HTTPS session cookies, web server root pointed to `public/`, persistent writable `storage/app/private`, `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`, `php artisan migrate --force`, and outbound HTTPS access to Gemini/Tavily.
 
 ## Local Setup
 

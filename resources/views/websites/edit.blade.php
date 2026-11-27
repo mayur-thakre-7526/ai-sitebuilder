@@ -31,8 +31,8 @@
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">Website Editor</span>
-                            <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                                {{ ucfirst($website->status) }}
+                            <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $publishingStatus['badge_class'] }}">
+                                {{ $publishingStatus['label'] }}
                             </span>
                             <span class="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-xs font-semibold text-[#4F46E5]">
                                 Theme: {{ $themeConfig['label'] ?? ucfirst($website->theme) }}
@@ -94,7 +94,7 @@
                         <div>
                             <h2 class="font-bold text-amber-950">Draft website is out of date</h2>
                             <p class="mt-1 text-amber-900">
-                                Your confirmed business facts changed or require re-approval since this draft was saved. Stale drafts cannot be prepared for publishing until synchronized.
+                                Your confirmed business facts changed or require re-approval since this draft was saved. Stale drafts cannot be published until synchronized.
                             </p>
                             @if (! $eligibility['eligible'])
                                 <ul class="mt-2 list-disc space-y-0.5 pl-5 text-xs text-amber-900">
@@ -130,6 +130,139 @@
                     </div>
                 </div>
             @endif
+
+            {{-- Public Website Publishing & Live Snapshot Controls --}}
+            @php
+                $publicUrl = route('sites.show', $website->slug);
+            @endphp
+            <div class="mt-5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-xs sm:p-6">
+                <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm font-bold uppercase tracking-wider text-[#0F172A]">Public Publishing</h2>
+                            <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $publishingStatus['badge_class'] }}">
+                                {{ $publishingStatus['label'] }}
+                            </span>
+                        </div>
+
+                        @if ($website->isPublished())
+                            <p class="mt-2 text-xs text-[#64748B]">
+                                Public URL:
+                                <a href="{{ $publicUrl }}" target="_blank" rel="noopener noreferrer" class="break-all font-mono font-semibold text-[#4F46E5] hover:underline">
+                                    {{ $publicUrl }}
+                                </a>
+                                @if ($website->published_at !== null)
+                                    &middot; Last published {{ $website->published_at->format('M j, Y g:i A') }}
+                                @endif
+                            </p>
+
+                            <div class="mt-3 flex flex-wrap items-center gap-2.5">
+                                <a
+                                    href="{{ $publicUrl }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                                >
+                                    Open Live Website
+                                </a>
+                                <button
+                                    type="button"
+                                    data-copy-url="{{ $publicUrl }}"
+                                    data-copy-status-id="editor-copy-status"
+                                    class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#E2E8F0]/60"
+                                >
+                                    Copy Public URL
+                                </button>
+                                <span id="editor-copy-status" class="hidden text-xs font-medium" role="status"></span>
+                            </div>
+
+                            @if ($publishingStatus['has_unpublished_changes'])
+                                <p class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                                    You have saved draft edits that are not yet live. Click <strong>Publish Changes</strong> to update the public snapshot.
+                                </p>
+                            @endif
+
+                            @if ($publishingStatus['is_outdated'])
+                                <p class="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                                    <strong>Warning:</strong> Confirmed facts changed, so the currently live website may contain outdated details until you synchronize and republish — or unpublish immediately below.
+                                </p>
+                            @endif
+                        @else
+                            <p class="mt-2 text-xs text-[#64748B]">
+                                This website is currently a private draft. Once published, it will be served cleanly at
+                                <span class="font-mono text-[#0F172A]">{{ $publicUrl }}</span>.
+                            </p>
+                        @endif
+                    </div>
+
+                    <div class="flex flex-col gap-3 lg:w-96">
+                        @if ($publishEligibility['eligible'])
+                            <form method="POST" action="{{ route('websites.publish', $website) }}" data-publish-form class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs">
+                                @csrf
+                                <input type="hidden" name="redirect_to" value="edit">
+                                <label class="flex cursor-pointer items-start gap-2 text-[#0F172A]">
+                                    <input
+                                        type="checkbox"
+                                        name="publish_consent"
+                                        value="1"
+                                        required
+                                        class="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#4F46E5] focus:ring-[#4F46E5]"
+                                    >
+                                    <span>
+                                        Your website and selected business details will become publicly accessible. Confirm that you have permission to publish them.
+                                    </span>
+                                </label>
+                                <button
+                                    type="submit"
+                                    data-publish-submit
+                                    class="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4338CA]"
+                                >
+                                    {{ $website->isPublished() ? 'Publish Changes' : 'Publish Website' }}
+                                </button>
+                            </form>
+                        @else
+                            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
+                                <p class="font-semibold">Publishing unavailable until resolved:</p>
+                                <ul class="mt-1 list-disc space-y-0.5 pl-4">
+                                    @foreach ($publishEligibility['reasons'] as $reason)
+                                        <li>{{ $reason }}</li>
+                                    @endforeach
+                                </ul>
+                                <p class="mt-2">
+                                    <a href="{{ route('businesses.facts.show', $business) }}" class="font-semibold underline">Review Business Facts</a>
+                                    @if ($isOutdated && $eligibility['eligible'])
+                                        or use <strong>Update website with confirmed information</strong> above.
+                                    @endif
+                                </p>
+                            </div>
+                        @endif
+
+                        @if ($website->isPublished())
+                            <form method="POST" action="{{ route('websites.unpublish', $website) }}" data-unpublish-form class="rounded-xl border border-red-200 bg-red-50/60 p-3.5 text-xs">
+                                @csrf
+                                <input type="hidden" name="redirect_to" value="edit">
+                                <label class="flex cursor-pointer items-start gap-2 text-red-950">
+                                    <input
+                                        type="checkbox"
+                                        name="unpublish_confirm"
+                                        value="1"
+                                        required
+                                        class="mt-0.5 h-4 w-4 rounded border-red-300 text-red-600 focus:ring-red-600"
+                                    >
+                                    <span>Confirm taking this website offline (public URL will return HTTP 404; draft remains editable).</span>
+                                </label>
+                                <button
+                                    type="submit"
+                                    data-unpublish-submit
+                                    class="mt-2.5 inline-flex w-full items-center justify-center rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+                                >
+                                    Unpublish Website
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            </div>
 
             {{-- Editor Split Layout --}}
             <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">

@@ -6,6 +6,7 @@ use App\Models\Website;
 use App\Models\WebsiteSection;
 use App\Services\WebsiteEditorService;
 use App\Services\WebsiteGenerationService;
+use App\Services\WebsitePublishingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -16,7 +17,8 @@ class WebsiteEditorController extends Controller
 {
     public function __construct(
         private readonly WebsiteEditorService $editorService,
-        private readonly WebsiteGenerationService $generationService
+        private readonly WebsiteGenerationService $generationService,
+        private readonly WebsitePublishingService $publishingService
     ) {}
 
     public function edit(Request $request, Website $website): View
@@ -71,6 +73,8 @@ class WebsiteEditorController extends Controller
             'themeConfig' => $themeConfig,
             'stylePreferences' => WebsiteEditorService::STYLE_PREFERENCES,
             'editorService' => $this->editorService,
+            'publishingStatus' => $this->publishingService->statusSummary($website),
+            'publishEligibility' => $this->publishingService->verifyPublishEligibility($website),
         ]);
     }
 

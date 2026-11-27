@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Business;
 use App\Models\BusinessSource;
+use App\Services\WebsitePublishingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -181,10 +182,17 @@ class BusinessController extends Controller
             abort(404);
         }
 
-        $business->load(['sources' => fn ($query) => $query->orderBy('id')]);
+        $business->load(['sources' => fn ($query) => $query->orderBy('id'), 'website.sections']);
+
+        $publishingStatus = null;
+        if ($business->website !== null) {
+            $business->website->setRelation('business', $business);
+            $publishingStatus = app(WebsitePublishingService::class)->statusSummary($business->website);
+        }
 
         return view('businesses.show', [
             'business' => $business,
+            'publishingStatus' => $publishingStatus,
         ]);
     }
 

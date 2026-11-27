@@ -4,14 +4,24 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FactController;
+use App\Http\Controllers\PublicWebsiteController;
 use App\Http\Controllers\ResearchController;
 use App\Http\Controllers\WebsiteController;
 use App\Http\Controllers\WebsiteEditorController;
+use App\Http\Controllers\WebsitePublishingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('pages.home');
 })->name('home');
+
+Route::get('/sites/{slug}', [PublicWebsiteController::class, 'show'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('sites.show');
+Route::get('/sites/{slug}/images/{token}', [PublicWebsiteController::class, 'image'])
+    ->where('slug', '[a-z0-9-]+')
+    ->where('token', '[a-f0-9]{32}')
+    ->name('sites.images.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -99,4 +109,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/websites/{website}/synchronize', [WebsiteEditorController::class, 'synchronize'])
         ->middleware('throttle:15,1')
         ->name('websites.synchronize');
+    Route::post('/websites/{website}/publish', [WebsitePublishingController::class, 'publish'])
+        ->middleware('throttle:15,1')
+        ->name('websites.publish');
+    Route::post('/websites/{website}/unpublish', [WebsitePublishingController::class, 'unpublish'])
+        ->middleware('throttle:15,1')
+        ->name('websites.unpublish');
 });
