@@ -41,9 +41,9 @@ return [
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
     ],
 
-    'brave' => [
-        'api_key' => env('BRAVE_SEARCH_API_KEY'),
-        'endpoint' => env('BRAVE_SEARCH_ENDPOINT', 'https://api.search.brave.com/res/v1/web/search'),
+    'tavily' => [
+        'api_key' => env('TAVILY_API_KEY'),
+        'endpoint' => 'https://api.tavily.com/search',
     ],
 
 ];

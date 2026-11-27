@@ -35,10 +35,11 @@ Currently under development (Phase 1 foundation complete).
 
 ## Source Processing & External APIs
 - **Gemini Configuration:** Set `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`) in `.env`. Used via Laravel HTTP Client (`x-goog-api-key` header) for PDF and image extraction.
-- **Brave Search Configuration:** Set `BRAVE_SEARCH_API_KEY` in `.env` (`X-Subscription-Token` header, `https://api.search.brave.com/res/v1/web/search`) for up to 2 bounded search queries (5 results each) per research run.
+- **Tavily Web Search Configuration:** Set `TAVILY_API_KEY` in `.env` (`Authorization: Bearer` header, `POST https://api.tavily.com/search` with `search_depth: basic` and `include_answer: false`) for up to 2 bounded queries (max 5 results each) per research run. Free-tier Tavily plans have monthly credit and rate limits (`HTTP 429` / `432`), so queries are bounded and deduplicated.
 - **Supported Extraction Formats:** `TXT` and `CSV` (native PHP parsing), `PDF` and `JPG`/`JPEG`/`PNG`/`WebP` (Gemini multimodal input), and public `http://`/`https://` web pages (SSRF-guarded `SafeUrlFetcher` + PHP DOM).
 - **Blocked Websites Fallback:** Social/Google Business profiles that return HTTP 401/403/429, login gates, or CAPTCHAs are marked `blocked` cleanly without bypassing restrictions; owners can paste text or upload a screenshot manually.
-- **Consent & Privacy:** External processing requires explicit user consent before sending uploaded documents/images to Gemini or business name/city to Brave Search. All extracted outputs remain unverified evidence until Phase 5.
+- **Partial Failure Handling:** Each source runs independently outside long database transactions; if one source or search query fails or returns empty results, previously saved sources/results remain preserved and failed sources can be retried individually.
+- **Consent & Privacy:** External processing requires explicit server-validated user consent before sending uploaded documents/images to Gemini or business name/city to Tavily. All extracted outputs remain unverified evidence until Phase 5.
 
 ## Planned Features
 - Business information collection

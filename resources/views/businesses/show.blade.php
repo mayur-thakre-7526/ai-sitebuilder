@@ -147,7 +147,7 @@
                             class="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#4F46E5] focus:ring-[#4F46E5]"
                         >
                         <span>
-                            I confirm that submitted documents, images, and public business name/city may be sent to the configured AI (Gemini) and search (Brave) providers for source extraction and research.
+                            I confirm that submitted documents, images, and public business name/city may be sent to the configured AI (Gemini) and search (Tavily) providers for source extraction and research.
                         </span>
                     </label>
 

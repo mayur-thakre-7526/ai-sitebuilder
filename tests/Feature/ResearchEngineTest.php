@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\SafeUrlFetcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -26,7 +27,7 @@ class ResearchEngineTest extends TestCase
 
         config()->set('services.gemini.api_key', 'test-gemini-key');
         config()->set('services.gemini.model', 'gemini-3.1-flash-lite');
-        config()->set('services.brave.api_key', 'test-brave-key');
+        config()->set('services.tavily.api_key', 'test-tavily-key');
 
         $this->app->bind(SafeUrlFetcher::class, function () {
             return new SafeUrlFetcher(function (string $host): array {
@@ -94,6 +95,29 @@ class ResearchEngineTest extends TestCase
         $this->actingAs($user)
             ->post(route('businesses.sources.process', [$businessA, $sourceB]), ['consent' => '1'])
             ->assertStatus(404);
+    }
+
+    public function test_external_processing_consent_is_enforced_on_server(): void
+    {
+        $user = User::factory()->create();
+        $business = $this->createBusiness($user);
+        $source = $business->sources()->create([
+            'type' => BusinessSource::TYPE_WEBSITE,
+            'url' => 'https://sunrise.example/',
+            'status' => BusinessSource::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('businesses.research.start', $business))
+            ->assertSessionHasErrors('consent');
+
+        $this->actingAs($user)
+            ->post(route('businesses.sources.process', [$business, $source]))
+            ->assertSessionHasErrors('consent');
+
+        $this->actingAs($user)
+            ->post(route('businesses.sources.retry', [$business, $source]))
+            ->assertSessionHasErrors('consent');
     }
 
     public function test_txt_extraction_succeeds(): void
@@ -252,7 +276,7 @@ class ResearchEngineTest extends TestCase
     {
         Storage::fake('local');
         config()->set('services.gemini.api_key', '');
-        config()->set('services.brave.api_key', '');
+        config()->set('services.tavily.api_key', '');
 
         $user = User::factory()->create();
         $business = $this->createBusiness($user);
@@ -270,7 +294,7 @@ class ResearchEngineTest extends TestCase
         $this->actingAs($user)
             ->post(route('businesses.research.start', $business), ['consent' => '1'])
             ->assertRedirect(route('businesses.research.show', $business))
-            ->assertSessionHas('research_warning', 'Brave Search API key is not configured.');
+            ->assertSessionHas('research_warning', 'Tavily Search API key is not configured.');
 
         $source->refresh();
         $this->assertSame(BusinessSource::STATUS_FAILED, $source->status);
@@ -295,20 +319,20 @@ class ResearchEngineTest extends TestCase
 
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'API key not valid']], 401),
-            'https://api.search.brave.com/*' => Http::response(['message' => 'Unauthorized'], 401),
+            'https://api.tavily.com/search' => Http::response(['detail' => ['error' => 'Unauthorized']], 401),
         ]);
 
         $this->actingAs($user)
             ->post(route('businesses.research.start', $business), ['consent' => '1'])
             ->assertRedirect(route('businesses.research.show', $business))
-            ->assertSessionHas('research_warning');
+            ->assertSessionHas('research_warning', 'Tavily authentication failed. Please check the configured API key.');
 
         $source->refresh();
         $this->assertSame(BusinessSource::STATUS_FAILED, $source->status);
         $this->assertStringContainsString('authentication failed', strtolower((string) $source->error_message));
     }
 
-    public function test_http_429_is_handled(): void
+    public function test_http_429_rate_limiting_is_handled_for_gemini_and_tavily(): void
     {
         Storage::fake('local');
         $user = User::factory()->create();
@@ -326,15 +350,35 @@ class ResearchEngineTest extends TestCase
 
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'Quota exceeded']], 429),
+            'https://api.tavily.com/search' => Http::response(['detail' => ['error' => 'Rate limit exceeded']], 429),
         ]);
 
         $this->actingAs($user)
-            ->post(route('businesses.sources.process', [$business, $source]), ['consent' => '1'])
-            ->assertRedirect();
+            ->post(route('businesses.research.start', $business), ['consent' => '1'])
+            ->assertRedirect(route('businesses.research.show', $business))
+            ->assertSessionHas('research_warning', 'Tavily rate limit exceeded. Please try again shortly.');
 
         $source->refresh();
         $this->assertSame(BusinessSource::STATUS_FAILED, $source->status);
         $this->assertStringContainsString('rate limit', strtolower((string) $source->error_message));
+    }
+
+    public function test_tavily_http_432_usage_limit_is_handled(): void
+    {
+        $user = User::factory()->create();
+        $business = $this->createBusiness($user);
+
+        Http::fake([
+            'https://api.tavily.com/search' => Http::response(['detail' => ['error' => 'Plan usage limit exceeded']], 432),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('businesses.research.start', $business), ['consent' => '1'])
+            ->assertRedirect(route('businesses.research.show', $business))
+            ->assertSessionHas('research_warning', 'Tavily API usage limit exceeded for the current plan.');
+
+        $business->refresh();
+        $this->assertSame(Business::STATUS_NEEDS_INFORMATION, $business->status);
     }
 
     public function test_network_timeout_is_handled(): void
@@ -358,8 +402,9 @@ class ResearchEngineTest extends TestCase
         });
 
         $this->actingAs($user)
-            ->post(route('businesses.sources.process', [$business, $source]), ['consent' => '1'])
-            ->assertRedirect();
+            ->post(route('businesses.research.start', $business), ['consent' => '1'])
+            ->assertRedirect(route('businesses.research.show', $business))
+            ->assertSessionHas('research_warning', 'Tavily search request timed out or could not connect.');
 
         $source->refresh();
         $this->assertSame(BusinessSource::STATUS_FAILED, $source->status);
@@ -397,7 +442,7 @@ class ResearchEngineTest extends TestCase
         $this->assertNull($source->extracted_text);
     }
 
-    public function test_malformed_ai_response_is_handled(): void
+    public function test_malformed_ai_and_tavily_responses_are_handled(): void
     {
         Storage::fake('local');
         $user = User::factory()->create();
@@ -415,14 +460,38 @@ class ResearchEngineTest extends TestCase
 
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response('not-valid-json', 200),
+            'https://api.tavily.com/search' => Http::response(['unexpected' => []], 200),
         ]);
 
         $this->actingAs($user)
-            ->post(route('businesses.sources.process', [$business, $source]), ['consent' => '1'])
-            ->assertRedirect();
+            ->post(route('businesses.research.start', $business), ['consent' => '1'])
+            ->assertRedirect(route('businesses.research.show', $business))
+            ->assertSessionHas('research_warning', 'Tavily returned a malformed search response.');
 
         $source->refresh();
         $this->assertSame(BusinessSource::STATUS_FAILED, $source->status);
+    }
+
+    public function test_tavily_empty_results_are_handled_honestly(): void
+    {
+        $user = User::factory()->create();
+        $business = $this->createBusiness($user);
+
+        Http::fake([
+            'https://api.tavily.com/search' => Http::response([
+                'query' => 'Sunrise Bakery Pune',
+                'results' => [],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('businesses.research.start', $business), ['consent' => '1'])
+            ->assertRedirect(route('businesses.research.show', $business))
+            ->assertSessionHas('research_warning', 'Web search completed, but Tavily returned no matching results for this business.');
+
+        $business->refresh();
+        $this->assertSame(0, $business->sources()->where('type', BusinessSource::TYPE_WEB_SEARCH)->count());
+        $this->assertSame(Business::STATUS_NEEDS_INFORMATION, $business->status);
     }
 
     public function test_manual_fallback_works(): void
@@ -451,37 +520,38 @@ class ResearchEngineTest extends TestCase
         ]);
     }
 
-    public function test_web_search_results_are_stored_with_real_response_urls_and_deduplicated(): void
+    public function test_tavily_search_posts_expected_payload_and_deduplicates_results(): void
     {
         $user = User::factory()->create();
         $business = $this->createBusiness($user);
 
         Http::fake([
-            'https://api.search.brave.com/*' => Http::sequence()
+            'https://api.tavily.com/search' => Http::sequence()
                 ->push([
-                    'web' => [
-                        'results' => [
-                            [
-                                'url' => 'https://Directory.Example/Listing/CasePath',
-                                'title' => 'Sunrise Bakery Directory',
-                                'description' => 'Bakery in Pune.',
-                            ],
-                            [
-                                'url' => 'https://directory.example/Listing/CasePath',
-                                'title' => 'Duplicate host case',
-                                'description' => 'Should be deduplicated.',
-                            ],
+                    'query' => 'Sunrise Bakery Pune',
+                    'results' => [
+                        [
+                            'title' => 'Sunrise Bakery Directory',
+                            'url' => 'https://Directory.Example/Listing/CasePath',
+                            'content' => 'Bakery in Pune.',
+                            'score' => 0.91,
+                        ],
+                        [
+                            'title' => 'Duplicate host case',
+                            'url' => 'https://directory.example/Listing/CasePath',
+                            'content' => 'Should be deduplicated.',
+                            'score' => 0.85,
                         ],
                     ],
                 ], 200)
                 ->push([
-                    'web' => [
-                        'results' => [
-                            [
-                                'url' => 'https://directory.example/Listing/casepath',
-                                'title' => 'Different Case Path',
-                                'description' => 'Path case is preserved.',
-                            ],
+                    'query' => 'Sunrise Bakery Pune contact',
+                    'results' => [
+                        [
+                            'title' => 'Different Case Path',
+                            'url' => 'https://directory.example/Listing/casepath',
+                            'content' => 'Path case is preserved.',
+                            'score' => 0.77,
                         ],
                     ],
                 ], 200),
@@ -491,12 +561,58 @@ class ResearchEngineTest extends TestCase
             ->post(route('businesses.research.start', $business), ['consent' => '1'])
             ->assertRedirect(route('businesses.research.show', $business));
 
+        Http::assertSent(function (HttpClientRequest $request): bool {
+            return $request->method() === 'POST'
+                && $request->url() === 'https://api.tavily.com/search'
+                && $request->hasHeader('Authorization', 'Bearer test-tavily-key')
+                && $request['search_depth'] === 'basic'
+                && $request['topic'] === 'general'
+                && $request['max_results'] === 5
+                && $request['include_answer'] === false
+                && $request['include_raw_content'] === false
+                && $request['include_images'] === false
+                && $request['auto_parameters'] === false;
+        });
+
         $searchSources = $business->sources()->where('type', BusinessSource::TYPE_WEB_SEARCH)->get();
 
         $this->assertCount(2, $searchSources);
+        $this->assertSame('Sunrise Bakery Directory', $searchSources[0]->original_name);
         $this->assertSame('https://Directory.Example/Listing/CasePath', $searchSources[0]->url);
         $this->assertSame('https://directory.example/Listing/casepath', $searchSources[1]->url);
-        $this->assertStringContainsString('Search snippet', (string) $searchSources[0]->extracted_text);
+        $this->assertStringContainsString('[Search result excerpt — full page not fetched]', (string) $searchSources[0]->extracted_text);
+        $this->assertStringContainsString('Bakery in Pune.', (string) $searchSources[0]->extracted_text);
+        $this->assertStringNotContainsString('0.91', (string) $searchSources[0]->extracted_text);
+    }
+
+    public function test_partial_search_failure_preserves_valid_results(): void
+    {
+        $user = User::factory()->create();
+        $business = $this->createBusiness($user);
+
+        Http::fake([
+            'https://api.tavily.com/search' => Http::sequence()
+                ->push([
+                    'query' => 'Sunrise Bakery Pune',
+                    'results' => [
+                        [
+                            'title' => 'First Query Result',
+                            'url' => 'https://example.org/bakery',
+                            'content' => 'Saved from first query.',
+                        ],
+                    ],
+                ], 200)
+                ->push(['detail' => ['error' => 'Rate limit exceeded']], 429),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('businesses.research.start', $business), ['consent' => '1'])
+            ->assertRedirect(route('businesses.research.show', $business))
+            ->assertSessionHas('research_warning', 'Tavily rate limit exceeded. Please try again shortly.');
+
+        $business->refresh();
+        $this->assertSame(1, $business->sources()->where('type', BusinessSource::TYPE_WEB_SEARCH)->count());
+        $this->assertSame(Business::STATUS_RESEARCH_PARTIAL, $business->status);
     }
 
     public function test_failed_sources_do_not_stop_other_sources_and_retry_works(): void
@@ -526,7 +642,15 @@ class ResearchEngineTest extends TestCase
             'https://flaky-site.example/*' => Http::sequence()
                 ->push('Server error', 500)
                 ->push('<html><body><h1>Flaky Site Recovered</h1></body></html>', 200, ['Content-Type' => 'text/html']),
-            'https://api.search.brave.com/*' => Http::response(['web' => ['results' => []]], 200),
+            'https://api.tavily.com/search' => Http::response([
+                'results' => [
+                    [
+                        'title' => 'Sunrise Bakery',
+                        'url' => 'https://example.org/sunrise',
+                        'content' => 'Bakery listing.',
+                    ],
+                ],
+            ], 200),
         ]);
 
         $this->actingAs($user)
@@ -551,7 +675,7 @@ class ResearchEngineTest extends TestCase
 
         $this->assertSame(BusinessSource::STATUS_PROCESSED, $webSource->status);
         $this->assertStringContainsString('Flaky Site Recovered', (string) $webSource->extracted_text);
-        $this->assertSame(2, $business->sources()->count());
+        $this->assertSame(3, $business->sources()->count());
         $this->assertSame(Business::STATUS_RESEARCH_COMPLETED, $business->status);
     }
 

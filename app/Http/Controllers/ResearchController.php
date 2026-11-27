@@ -115,7 +115,7 @@ class ResearchController extends Controller
                     ->with('identity_prompt', $searchResult['error']);
             }
 
-            if (! $searchResult['ok']) {
+            if (! $searchResult['ok'] || ($searchResult['empty_results'] ?? false)) {
                 return $redirect
                     ->with('status', 'Source extraction finished with partial results.')
                     ->with('research_warning', $searchResult['error']);
@@ -265,7 +265,7 @@ class ResearchController extends Controller
     }
 
     /**
-     * @param  ?array{ok: bool, needs_identity: bool, created_count: int, error: ?string}  $searchResult
+     * @param  ?array{ok: bool, needs_identity: bool, created_count: int, empty_results?: bool, error: ?string}  $searchResult
      */
     private function refreshBusinessResearchStatus(Business $business, ?array $searchResult = null): void
     {
@@ -274,7 +274,7 @@ class ResearchController extends Controller
         $hasPending = $sources->where('status', BusinessSource::STATUS_PENDING)->isNotEmpty();
         $hasIssues = $sources->whereIn('status', [BusinessSource::STATUS_BLOCKED, BusinessSource::STATUS_FAILED])->isNotEmpty();
 
-        if ($searchResult !== null && ! $searchResult['ok']) {
+        if ($searchResult !== null && (! $searchResult['ok'] || ($searchResult['empty_results'] ?? false))) {
             $business->status = $hasProcessed
                 ? Business::STATUS_RESEARCH_PARTIAL
                 : Business::STATUS_NEEDS_INFORMATION;

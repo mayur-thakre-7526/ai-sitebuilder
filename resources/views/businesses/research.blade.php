@@ -223,9 +223,18 @@
                                             ? route('businesses.sources.process', [$business, $source])
                                             : route('businesses.sources.retry', [$business, $source]);
                                     @endphp
-                                    <form method="POST" action="{{ $actionRoute }}" class="mt-3 flex flex-wrap items-center gap-3">
+                                    <form method="POST" action="{{ $actionRoute }}" class="mt-3 space-y-2.5">
                                         @csrf
-                                        <input type="hidden" name="consent" value="1">
+                                        <label class="flex items-start gap-2 text-xs text-[#64748B]">
+                                            <input
+                                                type="checkbox"
+                                                name="consent"
+                                                value="1"
+                                                required
+                                                class="mt-0.5 h-3.5 w-3.5 rounded border-[#CBD5E1] text-[#4F46E5] focus:ring-[#4F46E5]"
+                                            >
+                                            <span>I confirm external processing consent for this source.</span>
+                                        </label>
                                         <button
                                             type="submit"
                                             class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#0F172A] shadow-2xs transition-colors hover:bg-[#EEF2FF] hover:text-[#4F46E5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
