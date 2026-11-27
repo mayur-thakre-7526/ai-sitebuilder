@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,11 +22,27 @@ class Business extends Model
 
     public const STATUS_NEEDS_INFORMATION = 'needs_information';
 
+    public const STATUS_IDENTITY_CONFIRMED = 'identity_confirmed';
+
+    public const STATUS_FACTS_CONFIRMED = 'facts_confirmed';
+
+    protected $attributes = [
+        'status' => self::STATUS_DRAFT,
+    ];
+
     protected $fillable = [
         'name',
         'city',
         'description',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'identity_confirmed_at' => 'datetime',
+            'facts_confirmed_at' => 'datetime',
+        ];
+    }
 
     public function user(): BelongsTo
     {
@@ -35,5 +52,52 @@ class Business extends Model
     public function sources(): HasMany
     {
         return $this->hasMany(BusinessSource::class);
+    }
+
+    public function facts(): HasMany
+    {
+        return $this->hasMany(BusinessFact::class);
+    }
+
+    public function hasConfirmedIdentity(): bool
+    {
+        return $this->identity_confirmed_at !== null;
+    }
+
+    public function hasConfirmedFacts(): bool
+    {
+        return $this->facts_confirmed_at !== null && $this->status === self::STATUS_FACTS_CONFIRMED;
+    }
+
+    /**
+     * Retrieve only owner-confirmed facts eligible for downstream website generation.
+     *
+     * @return Collection<int, BusinessFact>
+     */
+    public function confirmedFacts(): Collection
+    {
+        return $this->facts()
+            ->with('source')
+            ->where('status', BusinessFact::STATUS_CONFIRMED)
+            ->orderBy('field')
+            ->orderBy('id')
+            ->get();
+    }
+
+    public function invalidateFactConfirmation(): void
+    {
+        if ($this->facts_confirmed_at === null && $this->status !== self::STATUS_FACTS_CONFIRMED) {
+            return;
+        }
+
+        $this->facts_confirmed_at = null;
+
+        if ($this->status === self::STATUS_FACTS_CONFIRMED) {
+            $this->status = $this->hasConfirmedIdentity()
+                ? self::STATUS_IDENTITY_CONFIRMED
+                : self::STATUS_RESEARCH_PARTIAL;
+        }
+
+        $this->save();
     }
 }

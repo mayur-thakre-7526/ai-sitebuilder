@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BusinessSource extends Model
 {
@@ -34,6 +35,17 @@ class BusinessSource extends Model
 
     public const STATUS_FAILED = 'failed';
 
+    public const IDENTITY_UNREVIEWED = 'unreviewed';
+
+    public const IDENTITY_ACCEPTED = 'accepted';
+
+    public const IDENTITY_REJECTED = 'rejected';
+
+    protected $attributes = [
+        'status' => self::STATUS_PENDING,
+        'identity_status' => self::IDENTITY_UNREVIEWED,
+    ];
+
     protected $fillable = [
         'type',
         'url',
@@ -55,8 +67,28 @@ class BusinessSource extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::deleting(function (BusinessSource $source): void {
+            // Preserve BusinessFact rows while invalidating confirmed facts tied to the removed source.
+            $source->facts()
+                ->where('status', BusinessFact::STATUS_CONFIRMED)
+                ->update([
+                    'status' => BusinessFact::STATUS_PENDING,
+                    'confirmed_at' => null,
+                ]);
+
+            $source->business?->invalidateFactConfirmation();
+        });
+    }
+
     public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
+    }
+
+    public function facts(): HasMany
+    {
+        return $this->hasMany(BusinessFact::class, 'business_source_id');
     }
 }

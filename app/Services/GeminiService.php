@@ -27,6 +27,62 @@ class GeminiService
     }
 
     /**
+     * Request structured JSON output from Gemini using responseMimeType and optional schema.
+     *
+     * @param  ?array<string, mixed>  $responseSchema
+     * @return array{ok: bool, data: ?array<string, mixed>, text: ?string, error: ?string, status: ?int}
+     */
+    public function generateStructuredJson(string $prompt, ?array $responseSchema = null, ?string $systemInstruction = null): array
+    {
+        $generationConfig = [
+            'responseMimeType' => 'application/json',
+        ];
+
+        if ($responseSchema !== null) {
+            $generationConfig['responseSchema'] = $responseSchema;
+        }
+
+        $result = $this->sendGenerateContent([
+            ['text' => $prompt],
+        ], $systemInstruction, $generationConfig);
+
+        if (! $result['ok'] || $result['text'] === null) {
+            return [
+                'ok' => false,
+                'data' => null,
+                'text' => $result['text'],
+                'error' => $result['error'],
+                'status' => $result['status'],
+            ];
+        }
+
+        $rawText = trim($result['text']);
+        if (str_starts_with($rawText, '```')) {
+            $rawText = preg_replace('/^```(?:json)?\s*|\s*```$/s', '', $rawText) ?? $rawText;
+        }
+
+        $decoded = json_decode(trim($rawText), true);
+
+        if (! is_array($decoded)) {
+            return [
+                'ok' => false,
+                'data' => null,
+                'text' => $result['text'],
+                'error' => 'Gemini returned invalid JSON for structured extraction.',
+                'status' => $result['status'],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'data' => $decoded,
+            'text' => $result['text'],
+            'error' => null,
+            'status' => $result['status'],
+        ];
+    }
+
+    /**
      * Send a prompt along with an inline PDF or image file to Gemini.
      *
      * @return array{ok: bool, text: ?string, error: ?string, status: ?int}
@@ -54,9 +110,10 @@ class GeminiService
 
     /**
      * @param  array<int, array<string, mixed>>  $parts
+     * @param  array<string, mixed>  $generationConfig
      * @return array{ok: bool, text: ?string, error: ?string, status: ?int}
      */
-    private function sendGenerateContent(array $parts, ?string $systemInstruction = null): array
+    private function sendGenerateContent(array $parts, ?string $systemInstruction = null, array $generationConfig = []): array
     {
         $apiKey = trim((string) config('services.gemini.api_key'));
         $model = trim((string) config('services.gemini.model', 'gemini-3.1-flash-lite'));
@@ -75,6 +132,10 @@ class GeminiService
                 ['parts' => $parts],
             ],
         ];
+
+        if ($generationConfig !== []) {
+            $payload['generationConfig'] = $generationConfig;
+        }
 
         if ($systemInstruction !== null && trim($systemInstruction) !== '') {
             $payload['system_instruction'] = [

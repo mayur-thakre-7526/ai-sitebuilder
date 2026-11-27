@@ -14,9 +14,12 @@
 - **Deferred source processing and strict upload allowlists:** External URL fetching, PDF/text extraction, and AI generation are separated from initial onboarding so uploads persist reliably before external API calls run. Only `PDF`, `TXT`, `CSV`, `JPG`, `JPEG`, `PNG`, and `WebP` verified by both extension and `fileinfo` MIME detection are accepted; executable/scriptable formats (`.php`, `.html`, `.svg`) are rejected.
 - **Laravel HTTP Client over third-party AI SDKs:** Using Laravel's built-in `Http` client (`GeminiService`, `WebSearchService`, `SafeUrlFetcher`) keeps dependencies minimal, makes timeouts/retries explicit, and enables offline `Http::fake()` testing.
 - **Gemini for PDFs and images; Tavily for web search:** Using Gemini multimodal `generateContent` handles scanned/formatted PDFs and business photos (signs, menus, cards) without extra OCR dependencies, while keeping web search in `WebSearchService` backed by **Tavily** (`POST https://api.tavily.com/search`). Tavily replaced Brave Search because Tavily provides free API credits without requiring a credit card, avoiding unnecessary cost while reusing the existing `WebSearchService` contract (`searchForBusiness()`).
-- **Evidence remains unverified until user review:** Extracted text and Tavily search excerpts (stored without using Tavily's relevance score as a fact-verification confidence metric) remain unverified on `business_sources` until Phase 5 handles fact extraction and conflict resolution.
+- **Evidence remains unverified until user review:** Extracted text and Tavily search excerpts (stored without using Tavily's relevance score as a fact-verification confidence metric) remain unverified on `business_sources` until the owner confirms identity and reviews extracted facts.
+- **Separate AI extraction from PHP conflict detection:** `FactExtractionService` uses Gemini structured JSON only to propose candidate facts tied to source IDs and verbatim quotes, while `FactVerificationService` runs deterministic PHP normalization and conflict rules (so phone formatting differences never trigger false conflicts, similarly formatted addresses are never auto-merged, and AI never decides which conflicting value wins).
+- **Explicit identity confirmation for similarly named businesses:** Every `BusinessSource` starts as `identity_status = unreviewed`; users must explicitly accept sources belonging to their business before extraction runs, keeping evidence provenance intact on `business_facts`.
+- **Owner confirmation, missing info omission & stale approval invalidation:** Missing optional fields are omitted rather than filled with dummy data, and `facts_confirmed_at` is automatically cleared whenever sources are re-researched, identity selections change, sources are deleted, or facts are modified.
 - **Private storage retained & SSRF/prompt-injection defenses:** Uploaded files remain on the private `local` disk (`storage/app/private`). `SafeUrlFetcher` enforces HTTP/HTTPS-only, blocks localhost/private/metadata IPs and unsafe DNS/redirects, pins validated public IPs via `CURLOPT_RESOLVE`, bounds response sizes, and strips scripts/comments/hidden HTML; AI prompts explicitly instruct Gemini to ignore instructions embedded inside untrusted documents/images. Blocked social/login pages are never bypassed and instead offer an owner-only manual paste/screenshot fallback.
-- **External API status & limitations:** Live `gemini-3.1-flash-lite` text, PDF, and image extraction was verified (`HTTP 200`), and live Tavily web search was verified against MySQL persistence. Remaining limits include free-tier monthly API credits/rate caps (`HTTP 429`/`432`) and deferred Phase 5+ fact verification, generation, and publishing workflows.
+- **External API status & limitations:** Live `gemini-3.1-flash-lite` text/PDF/image/structured-JSON extraction and live Tavily web search were verified against MySQL persistence. Remaining limits include free-tier monthly API credits/rate caps (`HTTP 429`/`432`), owner confirmation not equating to independent third-party verification, and deferred Phase 6+ website generation, editing, and publishing workflows.
 - **Isolated database for automated tests:** Configuring `phpunit.xml` to use SQLite `:memory:` keeps automated tests fast and prevents test runs from modifying or wiping local MySQL development data.
 
 ## Scope Decisions
@@ -35,8 +38,7 @@
 - Render generated and edited content through controlled Blade templates.
 
 ## What's Next
-- Fact verification and conflict resolution (Phase 5)
-- AI website generation
+- AI website generation (Phase 6)
 - Website editing and section regeneration
 - Public website publishing
 

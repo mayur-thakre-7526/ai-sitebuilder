@@ -63,12 +63,26 @@
                     Back to Dashboard
                 </a>
 
-                <a
-                    href="{{ route('businesses.research.show', $business) }}"
-                    class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-xs transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
-                >
-                    View Research Console
-                </a>
+                <div class="flex flex-wrap items-center gap-3">
+                    <a
+                        href="{{ route('businesses.research.show', $business) }}"
+                        class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-xs transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        View Research Console
+                    </a>
+                    <a
+                        href="{{ route('businesses.identity.show', $business) }}"
+                        class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-xs transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        Confirm Business Identity
+                    </a>
+                    <a
+                        href="{{ route('businesses.facts.show', $business) }}"
+                        class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        Review Facts
+                    </a>
+                </div>
             </div>
 
             <div class="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs sm:p-8">

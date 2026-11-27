@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FactController;
 use App\Http\Controllers\ResearchController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,4 +40,26 @@ Route::middleware('auth')->group(function () {
     Route::post('/businesses/{business}/sources/{source}/retry', [ResearchController::class, 'retrySource'])
         ->middleware('throttle:30,1')
         ->name('businesses.sources.retry');
+
+    Route::get('/businesses/{business}/identity', [FactController::class, 'showIdentity'])->name('businesses.identity.show');
+    Route::post('/businesses/{business}/identity', [FactController::class, 'confirmIdentity'])
+        ->middleware('throttle:30,1')
+        ->name('businesses.identity.confirm');
+
+    Route::get('/businesses/{business}/facts', [FactController::class, 'show'])->name('businesses.facts.show');
+    Route::post('/businesses/{business}/facts/extract', [FactController::class, 'extract'])
+        ->middleware('throttle:20,1')
+        ->name('businesses.facts.extract');
+    Route::post('/businesses/{business}/facts/manual', [FactController::class, 'addManualFact'])
+        ->middleware('throttle:30,1')
+        ->name('businesses.facts.manual');
+    Route::post('/businesses/{business}/facts/finalize', [FactController::class, 'finalize'])
+        ->middleware('throttle:20,1')
+        ->name('businesses.facts.finalize');
+    Route::post('/businesses/{business}/facts/{fact}/confirm', [FactController::class, 'confirmFact'])
+        ->middleware('throttle:60,1')
+        ->name('businesses.facts.confirm');
+    Route::post('/businesses/{business}/facts/{fact}/reject', [FactController::class, 'rejectFact'])
+        ->middleware('throttle:60,1')
+        ->name('businesses.facts.reject');
 });

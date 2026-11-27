@@ -78,6 +78,7 @@ class ResearchController extends Controller
                 $business->name = $confirmedName;
             }
 
+            $business->facts_confirmed_at = null;
             $business->status = Business::STATUS_RESEARCHING;
             $business->save();
 
@@ -201,6 +202,8 @@ class ResearchController extends Controller
             throw $exception;
         }
 
+        $business->invalidateFactConfirmation();
+
         return redirect()
             ->route('businesses.research.show', $business)
             ->with('status', 'Manual business information added.');
@@ -236,6 +239,7 @@ class ResearchController extends Controller
 
         try {
             $updatedSource = $this->extractionService->process($source);
+            $business->invalidateFactConfirmation();
             $this->refreshBusinessResearchStatus($business);
 
             if ($request->expectsJson()) {

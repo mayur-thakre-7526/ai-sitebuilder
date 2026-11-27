@@ -71,7 +71,7 @@
                                         {{ $business->name ?: 'Untitled business' }}
                                     </h2>
                                     <span class="shrink-0 rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-xs font-semibold text-[#4F46E5]">
-                                        {{ ucfirst($business->status) }}
+                                        {{ str_replace('_', ' ', ucfirst($business->status)) }}
                                     </span>
                                 </div>
 
@@ -84,12 +84,18 @@
                                 </p>
                             </div>
 
-                            <div class="mt-6 border-t border-[#E2E8F0] pt-4">
+                            <div class="mt-6 flex flex-col gap-2 border-t border-[#E2E8F0] pt-4">
                                 <a
                                     href="{{ route('businesses.show', $business) }}"
                                     class="inline-flex w-full items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#E2E8F0]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
                                 >
                                     View Business
+                                </a>
+                                <a
+                                    href="{{ $business->hasConfirmedIdentity() ? route('businesses.facts.show', $business) : route('businesses.identity.show', $business) }}"
+                                    class="inline-flex w-full items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#4F46E5] transition-colors hover:bg-[#EEF2FF]"
+                                >
+                                    {{ $business->hasConfirmedFacts() ? 'Review Confirmed Facts' : ($business->hasConfirmedIdentity() ? 'Review Facts' : 'Confirm Identity & Facts') }}
                                 </a>
                             </div>
                         </article>

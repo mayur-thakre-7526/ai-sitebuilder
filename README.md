@@ -23,15 +23,18 @@ Currently under development (Phase 1 foundation complete).
 - Session-based user registration, login (with rate limiting), and `POST` logout (`AuthController`)
 - Protected user dashboard (`GET /dashboard`) displaying user-owned businesses (`DashboardController`)
 - Business onboarding intake and details views (`BusinessController`, `businesses` and `business_sources` tables) with ownership enforcement (HTTP 404 for unauthorized access)
+- Source extraction & Tavily web research (`ResearchController`, `SourceExtractionService`, `GeminiService`, `SafeUrlFetcher`, `WebSearchService`)
+- Business identity confirmation (`GET/POST /businesses/{business}/identity`) requiring explicit user acceptance of sources before fact extraction
+- Structured business fact extraction, evidence validation, deterministic conflict detection, missing-information handling, manual edits, and final approval (`FactController`, `FactExtractionService`, `FactVerificationService`, `business_facts` table)
 - Supported onboarding inputs:
   - Optional basic details (`name`, `city`, `description`)
   - Valid `http://` / `https://` website URL, Google Business URL, and up to 5 social media links
   - Up to 5 documents (`PDF`, `TXT`, `CSV`, max `10 MB` each)
   - Up to 5 photos (`JPG`, `JPEG`, `PNG`, `WebP`, max `5 MB` each)
   - `25 MB` combined upload size limit stored privately on the `local` filesystem disk (`storage/app/private`)
-- Automated foundation, authentication, business onboarding, and source research tests
+- Automated foundation, authentication, onboarding, research, and fact verification tests
 
-*(Note: Fact verification, conflict resolution, AI website generation, section regeneration, public publishing, password reset, email verification, and live browser visual verification are not implemented/verified yet. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
+*(Note: Website generation, section regeneration, public publishing, password reset, email verification, and live browser visual verification are not implemented/verified yet. Business fact confirmation represents owner approval of source-backed evidence, not independent third-party verification. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
 
 ## Source Processing & External APIs
 - **Gemini Configuration:** Set `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`) in `.env`. Used via Laravel HTTP Client (`x-goog-api-key` header) for PDF and image extraction.
@@ -42,14 +45,16 @@ Currently under development (Phase 1 foundation complete).
 - **Consent & Privacy:** External processing requires explicit server-validated user consent before sending uploaded documents/images to Gemini or business name/city to Tavily. All extracted outputs remain unverified evidence until Phase 5.
 
 ## Planned Features
-- Business information collection
-- Document and image extraction
-- Web research
-- Business fact verification
 - AI website generation
 - Website editing
 - Section regeneration
 - Public website publishing
+
+## Identity Review & Fact Verification Workflow
+1. **Confirm Identity (`/businesses/{id}/identity`):** Review collected sources individually (`accepted`, `rejected`, `unreviewed`) to avoid mixing similarly named businesses in different cities.
+2. **Extract Facts (`POST /businesses/{id}/facts/extract`):** With explicit user consent, Gemini extracts structured JSON facts strictly from **accepted, processed** sources; the server verifies every source ID, allowed field, verbatim evidence quote, and exact factual value.
+3. **Detect Conflicts & Handle Missing Fields (`/businesses/{id}/facts`):** Deterministic PHP rules (`FactVerificationService`) flag differing single-value fields (phone formatting differences like spaces/dashes do not trigger false conflicts, while differing addresses/phones/comparable prices are flagged). Missing optional details can be added manually or omitted without inventing placeholders.
+4. **Confirm & Finalize:** Owners confirm or reject candidates and approve the final dataset (`facts_confirmed_at`). Any source change, new research run, or fact edit invalidates stale approval until re-confirmed.
 
 ## Local Setup
 

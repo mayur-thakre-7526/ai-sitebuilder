@@ -353,13 +353,28 @@
                 </form>
             </div>
 
-            {{-- Upcoming Fact Verification Phase Notice --}}
-            <div class="mt-8 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs">
-                <p class="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">Next Step (Phase 5)</p>
-                <h2 class="mt-1 text-lg font-semibold text-[#0F172A]">Fact Verification &amp; Conflict Resolution</h2>
+            {{-- Fact Verification Workflow Step --}}
+            <div class="mt-8 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs sm:p-8">
+                <p class="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">Next Step &middot; Phase 5 Verification</p>
+                <h2 class="mt-1 text-lg font-semibold text-[#0F172A]">Confirm Business Identity &amp; Verify Facts</h2>
                 <p class="mt-2 text-sm text-[#64748B]">
-                    Collected evidence remains unverified. In the next phase, structured facts will be compared across sources so you can confirm or resolve any conflicts before generating your website.
+                    Collected evidence remains unverified. Next, confirm which sources belong to your business, extract structured facts, and resolve any conflicting details before generating your website.
                 </p>
+
+                <div class="mt-5 flex flex-wrap gap-3">
+                    <a
+                        href="{{ route('businesses.identity.show', $business) }}"
+                        class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        Confirm Business Identity
+                    </a>
+                    <a
+                        href="{{ route('businesses.facts.show', $business) }}"
+                        class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC]"
+                    >
+                        Review Business Facts
+                    </a>
+                </div>
             </div>
         </div>
     </section>
