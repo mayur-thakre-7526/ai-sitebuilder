@@ -21,10 +21,17 @@ Currently under development (Phase 1 foundation complete).
 - Reusable Blade layout (`layouts.app`, navbar, and footer partials)
 - Responsive landing page implementation (`pages.home`)
 - Session-based user registration, login (with rate limiting), and `POST` logout (`AuthController`)
-- Protected user dashboard (`GET /dashboard`) with `auth` and `guest` route middleware
-- Automated foundation and authentication tests
+- Protected user dashboard (`GET /dashboard`) displaying user-owned businesses (`DashboardController`)
+- Business onboarding intake and details views (`BusinessController`, `businesses` and `business_sources` tables) with ownership enforcement (HTTP 404 for unauthorized access)
+- Supported onboarding inputs:
+  - Optional basic details (`name`, `city`, `description`)
+  - Valid `http://` / `https://` website URL, Google Business URL, and up to 5 social media links
+  - Up to 5 documents (`PDF`, `TXT`, `CSV`, max `10 MB` each)
+  - Up to 5 photos (`JPG`, `JPEG`, `PNG`, `WebP`, max `5 MB` each)
+  - `25 MB` combined upload size limit stored privately on the `local` filesystem disk (`storage/app/private`)
+- Automated foundation, authentication, and business onboarding tests
 
-*(Note: Password reset, email verification, and live browser visual verification across viewport widths are not implemented/verified yet.)*
+*(Note: Source scraping/extraction, web search, fact verification, AI website generation, password reset, email verification, and live browser visual verification are not implemented yet. Uploaded sources remain in `pending` status until Phase 4. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
 
 ## Planned Features
 - Business information collection

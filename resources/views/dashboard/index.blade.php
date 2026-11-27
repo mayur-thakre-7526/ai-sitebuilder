@@ -22,59 +22,80 @@
                     <h1 id="dashboard-heading" class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
                         My Websites
                     </h1>
+                    <p class="mt-1 text-sm text-[#64748B]">
+                        Business intake drafts and collected sources ready for upcoming processing.
+                    </p>
                 </div>
 
                 <div>
-                    <button
-                        type="button"
-                        data-setup-cta
-                        aria-controls="setup-notice"
-                        aria-expanded="false"
+                    <a
+                        href="{{ route('businesses.create') }}"
                         class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
                     >
                         Create Website
-                    </button>
+                    </a>
                 </div>
             </div>
 
-            <div
-                id="setup-notice"
-                role="status"
-                aria-live="polite"
-                class="hidden mt-6 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-4 text-sm text-[#0F172A] shadow-xs"
-            >
-                <p class="font-semibold text-[#4F46E5]">Business onboarding in progress</p>
-                <p class="mt-1 text-[#64748B]">
-                    Business intake, document extraction, and website generation are scheduled for the upcoming development phases.
-                </p>
-            </div>
+            @if ($businesses->isEmpty())
+                <div class="mt-8 rounded-2xl border border-dashed border-[#CBD5E1] bg-[#FFFFFF] p-8 text-center shadow-xs sm:p-12">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4F46E5]">
+                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                            <path d="M3 9h18" />
+                            <path d="M12 13v4M10 15h4" />
+                        </svg>
+                    </div>
 
-            <div class="mt-8 rounded-2xl border border-dashed border-[#CBD5E1] bg-[#FFFFFF] p-8 text-center shadow-xs sm:p-12">
-                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4F46E5]">
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                        <path d="M3 9h18" />
-                        <path d="M12 13v4M10 15h4" />
-                    </svg>
+                    <h2 class="mt-4 text-lg font-semibold text-[#0F172A]">No businesses added yet</h2>
+                    <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#64748B]">
+                        Share your business details, links, documents, and photos to begin preparing your website.
+                    </p>
+
+                    <div class="mt-6">
+                        <a
+                            href="{{ route('businesses.create') }}"
+                            class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                        >
+                            Add Business Details
+                        </a>
+                    </div>
                 </div>
+            @else
+                <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($businesses as $business)
+                        <article class="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs">
+                            <div>
+                                <div class="flex items-start justify-between gap-3">
+                                    <h2 class="text-lg font-semibold text-[#0F172A]">
+                                        {{ $business->name ?: 'Untitled business' }}
+                                    </h2>
+                                    <span class="shrink-0 rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-xs font-semibold text-[#4F46E5]">
+                                        {{ ucfirst($business->status) }}
+                                    </span>
+                                </div>
 
-                <h2 class="mt-4 text-lg font-semibold text-[#0F172A]">No websites created yet</h2>
-                <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#64748B]">
-                    When you create a website, you will share your business details, links, documents, and photos, verify the extracted facts, customize generated sections, and publish to a public URL.
-                </p>
+                                @if ($business->city)
+                                    <p class="mt-1 text-sm text-[#64748B]">{{ $business->city }}</p>
+                                @endif
 
-                <div class="mt-6">
-                    <button
-                        type="button"
-                        data-setup-cta
-                        aria-controls="setup-notice"
-                        aria-expanded="false"
-                        class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#E2E8F0]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
-                    >
-                        Create Website
-                    </button>
+                                <p class="mt-3 text-xs text-[#64748B]">
+                                    Created {{ $business->created_at->format('M j, Y') }}
+                                </p>
+                            </div>
+
+                            <div class="mt-6 border-t border-[#E2E8F0] pt-4">
+                                <a
+                                    href="{{ route('businesses.show', $business) }}"
+                                    class="inline-flex w-full items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#E2E8F0]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                                >
+                                    View Business
+                                </a>
+                            </div>
+                        </article>
+                    @endforeach
                 </div>
-            </div>
+            @endif
         </div>
     </section>
 @endsection

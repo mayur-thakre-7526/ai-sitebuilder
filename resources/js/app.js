@@ -22,7 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
             setMenuOpen(!isCurrentlyOpen);
         });
 
-        // Close the mobile menu when a section link is selected or Escape is pressed.
         mobileMenu.querySelectorAll('a').forEach((link) => {
             link.addEventListener('click', () => setMenuOpen(false));
         });
@@ -35,16 +34,167 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Show an honest setup-in-progress notice for primary CTAs until onboarding routes exist.
-    const setupNotice = document.getElementById('setup-notice');
-    const setupButtons = document.querySelectorAll('[data-setup-cta]');
+    // Dynamic social media link inputs on the business onboarding form (max 5).
+    const socialContainer = document.getElementById('social-links-container');
+    const addSocialButton = document.getElementById('add-social-link');
 
-    if (setupNotice && setupButtons.length > 0) {
-        setupButtons.forEach((button) => {
-            button.addEventListener('click', () => {
-                setupNotice.classList.remove('hidden');
-                setupButtons.forEach((btn) => btn.setAttribute('aria-expanded', 'true'));
-                setupNotice.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (socialContainer && addSocialButton) {
+        const maxSocialLinks = 5;
+
+        const updateSocialControls = () => {
+            const rows = socialContainer.querySelectorAll('[data-social-row]');
+            addSocialButton.disabled = rows.length >= maxSocialLinks;
+            addSocialButton.classList.toggle('opacity-50', rows.length >= maxSocialLinks);
+            addSocialButton.classList.toggle('cursor-not-allowed', rows.length >= maxSocialLinks);
+
+            rows.forEach((row) => {
+                const removeBtn = row.querySelector('[data-remove-social]');
+                if (removeBtn) {
+                    removeBtn.classList.toggle('hidden', rows.length <= 1);
+                }
+            });
+        };
+
+        socialContainer.addEventListener('click', (event) => {
+            const removeBtn = event.target.closest('[data-remove-social]');
+            if (!removeBtn) {
+                return;
+            }
+
+            const rows = socialContainer.querySelectorAll('[data-social-row]');
+            if (rows.length > 1) {
+                removeBtn.closest('[data-social-row]')?.remove();
+                updateSocialControls();
+            }
+        });
+
+        addSocialButton.addEventListener('click', () => {
+            const rows = socialContainer.querySelectorAll('[data-social-row]');
+            if (rows.length >= maxSocialLinks) {
+                return;
+            }
+
+            const row = document.createElement('div');
+            row.setAttribute('data-social-row', '');
+            row.className = 'flex items-center gap-2';
+            row.innerHTML = `
+                <input
+                    type="url"
+                    name="social_links[]"
+                    placeholder="https://instagram.com/yourbusiness"
+                    class="block w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#0F172A] shadow-xs placeholder:text-[#64748B] focus:border-[#4F46E5] focus:outline-2 focus:outline-offset-0 focus:outline-[#4F46E5]"
+                >
+                <button
+                    type="button"
+                    data-remove-social
+                    class="shrink-0 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2.5 text-xs font-semibold text-[#64748B] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                >
+                    Remove
+                </button>
+            `;
+            socialContainer.appendChild(row);
+            updateSocialControls();
+            row.querySelector('input')?.focus();
+        });
+
+        updateSocialControls();
+    }
+
+    const formatBytes = (bytes) => {
+        if (bytes < 1024) {
+            return `${bytes} B`;
+        }
+        if (bytes < 1024 * 1024) {
+            return `${(bytes / 1024).toFixed(1)} KB`;
+        }
+
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    };
+
+    // Selected document filenames preview.
+    const documentsInput = document.getElementById('documents');
+    const documentsPreview = document.getElementById('documents-preview');
+
+    if (documentsInput && documentsPreview) {
+        documentsInput.addEventListener('change', () => {
+            documentsPreview.innerHTML = '';
+            const files = Array.from(documentsInput.files || []);
+
+            if (files.length === 0) {
+                documentsPreview.classList.add('hidden');
+                return;
+            }
+
+            documentsPreview.classList.remove('hidden');
+
+            files.forEach((file) => {
+                const item = document.createElement('li');
+                item.className = 'flex items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A]';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'truncate font-medium';
+                nameSpan.textContent = file.name;
+
+                const sizeSpan = document.createElement('span');
+                sizeSpan.className = 'shrink-0 text-[#64748B]';
+                sizeSpan.textContent = formatBytes(file.size);
+
+                item.appendChild(nameSpan);
+                item.appendChild(sizeSpan);
+                documentsPreview.appendChild(item);
+            });
+        });
+    }
+
+    // Selected photo filenames and local thumbnail previews.
+    const photosInput = document.getElementById('photos');
+    const photosPreview = document.getElementById('photos-preview');
+    let previewObjectUrls = [];
+
+    if (photosInput && photosPreview) {
+        photosInput.addEventListener('change', () => {
+            previewObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+            previewObjectUrls = [];
+            photosPreview.innerHTML = '';
+
+            const files = Array.from(photosInput.files || []);
+            if (files.length === 0) {
+                photosPreview.classList.add('hidden');
+                return;
+            }
+
+            photosPreview.classList.remove('hidden');
+
+            files.forEach((file) => {
+                const card = document.createElement('div');
+                card.className = 'overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]';
+
+                if (file.type.startsWith('image/')) {
+                    const objectUrl = URL.createObjectURL(file);
+                    previewObjectUrls.push(objectUrl);
+
+                    const img = document.createElement('img');
+                    img.src = objectUrl;
+                    img.alt = file.name;
+                    img.className = 'h-24 w-full object-cover';
+                    card.appendChild(img);
+                }
+
+                const meta = document.createElement('div');
+                meta.className = 'px-2.5 py-2 text-xs';
+
+                const nameEl = document.createElement('p');
+                nameEl.className = 'truncate font-medium text-[#0F172A]';
+                nameEl.textContent = file.name;
+
+                const sizeEl = document.createElement('p');
+                sizeEl.className = 'text-[#64748B]';
+                sizeEl.textContent = formatBytes(file.size);
+
+                meta.appendChild(nameEl);
+                meta.appendChild(sizeEl);
+                card.appendChild(meta);
+                photosPreview.appendChild(card);
             });
         });
     }
