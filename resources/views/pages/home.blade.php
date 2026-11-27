@@ -19,15 +19,21 @@
                     </p>
 
                     <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <a
-                            href="#get-started"
-                            data-setup-cta
-                            aria-controls="setup-notice"
-                            aria-expanded="false"
-                            class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
-                        >
-                            Build My Website
-                        </a>
+                        @auth
+                            <a
+                                href="{{ route('dashboard') }}"
+                                class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                            >
+                                Go to Dashboard
+                            </a>
+                        @else
+                            <a
+                                href="{{ route('register') }}"
+                                class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                            >
+                                Build My Website
+                            </a>
+                        @endauth
                         <a
                             href="#how-it-works"
                             class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-6 py-3 text-sm font-semibold text-[#0F172A] shadow-sm transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
@@ -309,33 +315,27 @@
                 </p>
 
                 <div class="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                    <button
-                        type="button"
-                        data-setup-cta
-                        aria-controls="setup-notice"
-                        aria-expanded="false"
-                        class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
-                    >
-                        Build My Website
-                    </button>
+                    @auth
+                        <a
+                            href="{{ route('dashboard') }}"
+                            class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                        >
+                            Go to Dashboard
+                        </a>
+                    @else
+                        <a
+                            href="{{ route('register') }}"
+                            class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                        >
+                            Build My Website
+                        </a>
+                    @endauth
                     <a
                         href="#how-it-works"
                         class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-6 py-3 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
                     >
                         Review Workflow Steps
                     </a>
-                </div>
-
-                <div
-                    id="setup-notice"
-                    role="status"
-                    aria-live="polite"
-                    class="hidden mx-auto mt-6 max-w-lg rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-left text-sm text-[#0F172A]"
-                >
-                    <p class="font-semibold text-[#4F46E5]">Setup in progress</p>
-                    <p class="mt-1 text-[#64748B]">
-                        Account onboarding and AI website generation are being built in upcoming development phases.
-                    </p>
                 </div>
             </div>
         </div>

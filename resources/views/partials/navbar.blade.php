@@ -16,25 +16,51 @@
                 <span class="text-base sm:text-lg font-semibold tracking-tight">AI SiteBuilder</span>
             </a>
 
-            <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-8">
+            <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-6">
                 <a
-                    href="#how-it-works"
+                    href="{{ route('home') }}#how-it-works"
                     class="rounded-md px-1 py-1 text-sm font-medium text-[#64748B] transition-colors hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
                 >
                     How It Works
                 </a>
                 <a
-                    href="#features"
+                    href="{{ route('home') }}#features"
                     class="rounded-md px-1 py-1 text-sm font-medium text-[#64748B] transition-colors hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
                 >
                     Features
                 </a>
-                <a
-                    href="#get-started"
-                    class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
-                >
-                    Get Started
-                </a>
+
+                @auth
+                    <a
+                        href="{{ route('dashboard') }}"
+                        class="rounded-md px-1 py-1 text-sm font-medium text-[#0F172A] transition-colors hover:text-[#4F46E5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        Dashboard
+                    </a>
+                    <span class="text-sm text-[#64748B]">{{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-sm font-semibold text-[#0F172A] shadow-xs transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                        >
+                            Logout
+                        </button>
+                    </form>
+                @else
+                    <a
+                        href="{{ route('login') }}"
+                        class="rounded-md px-1 py-1 text-sm font-medium text-[#0F172A] transition-colors hover:text-[#4F46E5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        Login
+                    </a>
+                    <a
+                        href="{{ route('register') }}"
+                        class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        Get Started
+                    </a>
+                @endauth
             </nav>
 
             <button
@@ -57,23 +83,51 @@
         <nav id="mobile-menu" aria-label="Mobile navigation" class="hidden md:hidden border-t border-[#E2E8F0] py-4">
             <div class="flex flex-col gap-2">
                 <a
-                    href="#how-it-works"
+                    href="{{ route('home') }}#how-it-works"
                     class="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
                 >
                     How It Works
                 </a>
                 <a
-                    href="#features"
+                    href="{{ route('home') }}#features"
                     class="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
                 >
                     Features
                 </a>
-                <a
-                    href="#get-started"
-                    class="mt-1 inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
-                >
-                    Get Started
-                </a>
+
+                @auth
+                    <a
+                        href="{{ route('dashboard') }}"
+                        class="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        Dashboard
+                    </a>
+                    <p class="px-3 py-1 text-xs font-medium text-[#64748B]">
+                        Signed in as {{ auth()->user()->name }}
+                    </p>
+                    <form method="POST" action="{{ route('logout') }}" class="mt-1">
+                        @csrf
+                        <button
+                            type="submit"
+                            class="inline-flex w-full items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2.5 text-sm font-semibold text-[#0F172A] shadow-xs hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                        >
+                            Logout
+                        </button>
+                    </form>
+                @else
+                    <a
+                        href="{{ route('login') }}"
+                        class="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        Login
+                    </a>
+                    <a
+                        href="{{ route('register') }}"
+                        class="mt-1 inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#4338CA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]"
+                    >
+                        Get Started
+                    </a>
+                @endauth
             </div>
         </nav>
     </div>

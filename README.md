@@ -20,9 +20,11 @@ Currently under development (Phase 1 foundation complete).
 - MySQL database integration
 - Reusable Blade layout (`layouts.app`, navbar, and footer partials)
 - Responsive landing page implementation (`pages.home`)
-- Automated foundation tests
+- Session-based user registration, login (with rate limiting), and `POST` logout (`AuthController`)
+- Protected user dashboard (`GET /dashboard`) with `auth` and `guest` route middleware
+- Automated foundation and authentication tests
 
-*(Note: Live browser visual verification across viewport widths is still pending.)*
+*(Note: Password reset, email verification, and live browser visual verification across viewport widths are not implemented/verified yet.)*
 
 ## Planned Features
 - Business information collection
