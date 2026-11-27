@@ -20,9 +20,15 @@
                     </span>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-4 text-xs font-medium">
+                <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+                    <a
+                        href="{{ route('websites.edit', $website) }}"
+                        class="rounded-md bg-[#4F46E5] px-3 py-1.5 font-semibold text-white hover:bg-[#4338CA]"
+                    >
+                        Edit Website
+                    </a>
                     <a href="{{ route('businesses.facts.show', $business) }}" class="text-slate-200 hover:text-white underline-offset-4 hover:underline">
-                        Back to Business Facts
+                        Review Business Facts
                     </a>
                     <a href="{{ route('dashboard') }}" class="text-slate-200 hover:text-white underline-offset-4 hover:underline">
                         Back to Dashboard
@@ -40,6 +46,8 @@
         @if ($isOutdated)
             <div role="alert" class="border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm text-amber-900 font-sans">
                 <strong>Draft outdated:</strong> Your confirmed business facts have changed or require re-approval since this draft was generated.
+                <a href="{{ route('websites.edit', $website) }}" class="ml-1 font-semibold underline">Update outdated website in Editor</a>
+                &middot;
                 <a href="{{ route('businesses.facts.show', $business) }}" class="ml-1 font-semibold underline">Review Business Facts</a>
             </div>
         @endif

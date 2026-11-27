@@ -351,7 +351,7 @@
             <div class="mt-8 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs sm:p-8">
                 <h2 class="text-lg font-semibold text-[#0F172A]">Section D — Confirmed Facts &amp; Final Approval</h2>
                 <p class="mt-1 text-sm text-[#64748B]">
-                    Only the owner-confirmed facts listed below will be eligible for website generation in the next phase.
+                    Only the owner-confirmed facts listed below are eligible for website generation and editing.
                 </p>
 
                 @if ($confirmedFacts->isEmpty())
@@ -385,13 +385,19 @@
                         <p class="mt-1">
                             Your confirmed facts are saved and ready for website generation. Editing any fact or changing accepted sources will require re-approval.
                         </p>
-                        <div class="mt-4">
+                        <div class="mt-4 flex flex-wrap gap-2.5">
                             @if ($business->website !== null)
                                 <a
                                     href="{{ route('websites.preview', $business->website) }}"
                                     class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4338CA]"
                                 >
                                     View Website Preview
+                                </a>
+                                <a
+                                    href="{{ route('websites.edit', $business->website) }}"
+                                    class="inline-flex items-center justify-center rounded-lg border border-[#4F46E5] bg-white px-5 py-2 text-xs font-semibold text-[#4F46E5] hover:bg-[#EEF2FF]"
+                                >
+                                    Edit Website
                                 </a>
                             @else
                                 <a

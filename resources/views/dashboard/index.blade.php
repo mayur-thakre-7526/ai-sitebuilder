@@ -98,12 +98,20 @@
                                     View Business
                                 </a>
                                 @if ($business->website !== null)
-                                    <a
-                                        href="{{ route('websites.preview', $business->website) }}"
-                                        class="inline-flex w-full items-center justify-center rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4338CA]"
-                                    >
-                                        View Website
-                                    </a>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <a
+                                            href="{{ route('websites.preview', $business->website) }}"
+                                            class="inline-flex items-center justify-center rounded-lg bg-[#4F46E5] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4338CA]"
+                                        >
+                                            View Website
+                                        </a>
+                                        <a
+                                            href="{{ route('websites.edit', $business->website) }}"
+                                            class="inline-flex items-center justify-center rounded-lg border border-[#4F46E5] bg-[#EEF2FF] px-3 py-2 text-xs font-semibold text-[#4F46E5] transition-colors hover:bg-[#E0E7FF]"
+                                        >
+                                            Edit Website
+                                        </a>
+                                    </div>
                                 @elseif ($business->hasConfirmedFacts())
                                     <a
                                         href="{{ route('businesses.website.create', $business) }}"

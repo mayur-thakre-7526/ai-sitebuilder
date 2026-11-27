@@ -335,82 +335,19 @@ class WebsiteGenerationService
                 return ['ok' => false, 'error' => 'AI returned a malformed section item.'];
             }
 
-            $type = is_string($rawSection['type'] ?? null) ? trim($rawSection['type']) : '';
-            $headingKey = is_string($rawSection['heading_key'] ?? null) ? trim($rawSection['heading_key']) : '';
-            $layout = is_string($rawSection['layout'] ?? null) ? trim($rawSection['layout']) : '';
-            $rawFactIds = $rawSection['fact_ids'] ?? null;
-
-            if (! in_array($type, WebsiteSection::ALLOWED_TYPES, true)) {
-                return ['ok' => false, 'error' => "AI returned an unsupported section type: {$type}."];
+            $sectionResult = $this->validateSingleSectionPlan($rawSection, $dataset, $selectedImages);
+            if (! $sectionResult['ok']) {
+                return ['ok' => false, 'error' => $sectionResult['error']];
             }
 
+            $type = $sectionResult['type'];
             if (in_array($type, $seenTypes, true)) {
                 return ['ok' => false, 'error' => "AI returned duplicate section type: {$type}."];
             }
             $seenTypes[] = $type;
 
-            if (! array_key_exists($headingKey, WebsiteSection::HEADING_MAP)) {
-                return ['ok' => false, 'error' => "AI returned an unsupported heading key for {$type}."];
-            }
-
-            $allowedLayouts = WebsiteSection::ALLOWED_LAYOUTS[$type] ?? [];
-            if (! in_array($layout, $allowedLayouts, true)) {
-                return ['ok' => false, 'error' => "AI returned an unsupported layout for {$type}."];
-            }
-
-            if (! is_array($rawFactIds)) {
-                return ['ok' => false, 'error' => "AI returned invalid fact references for {$type}."];
-            }
-
-            $allowedFields = self::SECTION_ALLOWED_FIELDS[$type] ?? [];
-            $sectionFacts = [];
-            $seenBucketIds = [];
-
-            foreach ($rawFactIds as $rawId) {
-                if (! is_int($rawId) && ! (is_string($rawId) && ctype_digit($rawId))) {
-                    return ['ok' => false, 'error' => "AI returned a non-integer fact ID for {$type}."];
-                }
-
-                $factId = (int) $rawId;
-                $factEntry = $dataset['by_id'][$factId] ?? null;
-
-                if ($factEntry === null) {
-                    return ['ok' => false, 'error' => "AI referenced an unknown or unconfirmed fact ID ({$factId})."];
-                }
-
-                if (! in_array($factEntry['field'], $allowedFields, true)) {
-                    return ['ok' => false, 'error' => "AI mapped {$factEntry['field']} fact into incompatible section {$type}."];
-                }
-
-                if (! isset($seenBucketIds[$factEntry['id']])) {
-                    $seenBucketIds[$factEntry['id']] = true;
-                    $sectionFacts[] = $factEntry;
-                }
-            }
-
-            if ($type === WebsiteSection::TYPE_GALLERY) {
-                if (count($selectedImages) === 0) {
-                    continue;
-                }
-
-                $resolvedSections[] = [
-                    'type' => $type,
-                    'content' => $this->buildGalleryContent($headingKey, $layout, $dataset['facts'], $selectedImages),
-                ];
-
-                continue;
-            }
-
-            if ($type !== WebsiteSection::TYPE_HERO && count($sectionFacts) === 0) {
-                continue;
-            }
-
-            $content = $this->buildSectionContent($type, $headingKey, $layout, $sectionFacts, $dataset['facts']);
-            if ($content !== null) {
-                $resolvedSections[] = [
-                    'type' => $type,
-                    'content' => $content,
-                ];
+            if (! $sectionResult['skip'] && $sectionResult['section'] !== null) {
+                $resolvedSections[] = $sectionResult['section'];
             }
         }
 
@@ -471,11 +408,143 @@ class WebsiteGenerationService
     }
 
     /**
+     * Validate a single structured AI section plan item against allowlists and approved facts.
+     *
+     * @param  array<string, mixed>  $rawSection
+     * @param  array{facts: array<int, array{id: int, fact_ids: array<int, int>, field: string, value: string}>, by_id: array<int, array{id: int, fact_ids: array<int, int>, field: string, value: string}>, snapshot: array<int, mixed>, hash: string}  $dataset
+     * @param  array<int, BusinessSource>  $selectedImages
+     * @return array{ok: bool, skip: bool, type?: string, section?: ?array{type: string, content: array<string, mixed>}, error?: string}
+     */
+    public function validateSingleSectionPlan(array $rawSection, array $dataset, array $selectedImages): array
+    {
+        $type = is_string($rawSection['type'] ?? null) ? trim($rawSection['type']) : '';
+        $headingKey = is_string($rawSection['heading_key'] ?? null) ? trim($rawSection['heading_key']) : '';
+        $layout = is_string($rawSection['layout'] ?? null) ? trim($rawSection['layout']) : '';
+        $rawFactIds = $rawSection['fact_ids'] ?? null;
+
+        if (! in_array($type, WebsiteSection::ALLOWED_TYPES, true)) {
+            return ['ok' => false, 'skip' => false, 'error' => "AI returned an unsupported section type: {$type}."];
+        }
+
+        if (! array_key_exists($headingKey, WebsiteSection::HEADING_MAP)) {
+            return ['ok' => false, 'skip' => false, 'error' => "AI returned an unsupported heading key for {$type}."];
+        }
+
+        $allowedLayouts = WebsiteSection::ALLOWED_LAYOUTS[$type] ?? [];
+        if (! in_array($layout, $allowedLayouts, true)) {
+            return ['ok' => false, 'skip' => false, 'error' => "AI returned an unsupported layout for {$type}."];
+        }
+
+        if (! is_array($rawFactIds)) {
+            return ['ok' => false, 'skip' => false, 'error' => "AI returned invalid fact references for {$type}."];
+        }
+
+        $allowedFields = self::SECTION_ALLOWED_FIELDS[$type] ?? [];
+        $sectionFacts = [];
+        $seenBucketIds = [];
+
+        foreach ($rawFactIds as $rawId) {
+            if (! is_int($rawId) && ! (is_string($rawId) && ctype_digit($rawId))) {
+                return ['ok' => false, 'skip' => false, 'error' => "AI returned a non-integer fact ID for {$type}."];
+            }
+
+            $factId = (int) $rawId;
+            $factEntry = $dataset['by_id'][$factId] ?? null;
+
+            if ($factEntry === null) {
+                return ['ok' => false, 'skip' => false, 'error' => "AI referenced an unknown or unconfirmed fact ID ({$factId})."];
+            }
+
+            if (! in_array($factEntry['field'], $allowedFields, true)) {
+                return ['ok' => false, 'skip' => false, 'error' => "AI mapped {$factEntry['field']} fact into incompatible section {$type}."];
+            }
+
+            if (! isset($seenBucketIds[$factEntry['id']])) {
+                $seenBucketIds[$factEntry['id']] = true;
+                $sectionFacts[] = $factEntry;
+            }
+        }
+
+        if ($type === WebsiteSection::TYPE_GALLERY) {
+            if (count($selectedImages) === 0) {
+                return ['ok' => true, 'skip' => true, 'type' => $type, 'section' => null];
+            }
+
+            return [
+                'ok' => true,
+                'skip' => false,
+                'type' => $type,
+                'section' => [
+                    'type' => $type,
+                    'content' => $this->buildGalleryContent($headingKey, $layout, $dataset['facts'], $selectedImages),
+                ],
+            ];
+        }
+
+        if ($type !== WebsiteSection::TYPE_HERO && count($sectionFacts) === 0) {
+            return ['ok' => true, 'skip' => true, 'type' => $type, 'section' => null];
+        }
+
+        $content = $this->buildSectionContent($type, $headingKey, $layout, $sectionFacts, $dataset['facts']);
+        if ($content === null) {
+            return ['ok' => true, 'skip' => true, 'type' => $type, 'section' => null];
+        }
+
+        return [
+            'ok' => true,
+            'skip' => false,
+            'type' => $type,
+            'section' => [
+                'type' => $type,
+                'content' => $content,
+            ],
+        ];
+    }
+
+    public function defaultHeadingKeyForType(string $type): string
+    {
+        return match ($type) {
+            WebsiteSection::TYPE_HERO => 'business_name',
+            WebsiteSection::TYPE_ABOUT => 'about_us',
+            WebsiteSection::TYPE_SERVICES => 'our_services',
+            WebsiteSection::TYPE_PRODUCTS => 'our_products',
+            WebsiteSection::TYPE_PRICING => 'pricing',
+            WebsiteSection::TYPE_GALLERY => 'gallery',
+            WebsiteSection::TYPE_BUSINESS_HOURS => 'opening_hours',
+            WebsiteSection::TYPE_LOCATION => 'visit_us',
+            WebsiteSection::TYPE_CONTACT => 'contact_us',
+            WebsiteSection::TYPE_SOCIAL_LINKS => 'connect_with_us',
+            default => 'welcome',
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $content
+     */
+    public function sectionHeadingKey(array $content, string $type): string
+    {
+        $explicit = $content['heading_key'] ?? null;
+        if (is_string($explicit) && array_key_exists($explicit, WebsiteSection::HEADING_MAP)) {
+            return $explicit;
+        }
+
+        $heading = $content['heading'] ?? null;
+        if (is_string($heading)) {
+            $matched = array_search($heading, WebsiteSection::HEADING_MAP, true);
+            if (is_string($matched)) {
+                return $matched;
+            }
+        }
+
+        return $this->defaultHeadingKeyForType($type);
+    }
+
+    /**
      * @param  array<int, array{id: int, fact_ids: array<int, int>, field: string, value: string}>  $sectionFacts
      * @param  array<int, array{id: int, fact_ids: array<int, int>, field: string, value: string}>  $allFacts
      * @return ?array<string, mixed>
      */
-    private function buildSectionContent(string $type, string $headingKey, string $layout, array $sectionFacts, array $allFacts): ?array
+    public function buildSectionContent(string $type, string $headingKey, string $layout, array $sectionFacts, array $allFacts): ?array
     {
         $heading = WebsiteSection::HEADING_MAP[$headingKey] ?? 'Welcome';
         $factIds = $this->collectFactIds($sectionFacts);
@@ -499,6 +568,7 @@ class WebsiteGenerationService
 
             return [
                 'heading' => $businessName,
+                'heading_key' => $headingKey,
                 'location' => $city,
                 'category' => $category,
                 'subtitle' => $description,
@@ -521,6 +591,7 @@ class WebsiteGenerationService
 
             return [
                 'heading' => $heading,
+                'heading_key' => $headingKey,
                 'category' => $category,
                 'paragraphs' => $paragraphs,
                 'layout' => $layout,
@@ -529,6 +600,10 @@ class WebsiteGenerationService
         }
 
         if (in_array($type, [WebsiteSection::TYPE_SERVICES, WebsiteSection::TYPE_PRODUCTS], true)) {
+            if (count($sectionFacts) === 0) {
+                return null;
+            }
+
             $items = array_map(fn (array $fact) => [
                 'name' => $fact['value'],
                 'fact_ids' => $fact['fact_ids'],
@@ -536,6 +611,7 @@ class WebsiteGenerationService
 
             return [
                 'heading' => $heading,
+                'heading_key' => $headingKey,
                 'layout' => $layout,
                 'items' => $items,
                 'fact_ids' => $factIds,
@@ -543,6 +619,10 @@ class WebsiteGenerationService
         }
 
         if ($type === WebsiteSection::TYPE_PRICING) {
+            if (count($sectionFacts) === 0) {
+                return null;
+            }
+
             $items = array_map(fn (array $fact) => [
                 'label' => $fact['value'],
                 'fact_ids' => $fact['fact_ids'],
@@ -550,6 +630,7 @@ class WebsiteGenerationService
 
             return [
                 'heading' => $heading,
+                'heading_key' => $headingKey,
                 'layout' => $layout,
                 'items' => $items,
                 'fact_ids' => $factIds,
@@ -564,6 +645,7 @@ class WebsiteGenerationService
 
             return [
                 'heading' => $heading,
+                'heading_key' => $headingKey,
                 'hours' => $hours,
                 'layout' => $layout,
                 'fact_ids' => $factIds,
@@ -579,6 +661,7 @@ class WebsiteGenerationService
 
             return [
                 'heading' => $heading,
+                'heading_key' => $headingKey,
                 'address' => $address,
                 'city' => $city,
                 'layout' => $layout,
@@ -597,6 +680,7 @@ class WebsiteGenerationService
 
             return [
                 'heading' => $heading,
+                'heading_key' => $headingKey,
                 'phone' => $phone,
                 'email' => $email,
                 'website' => $website,
@@ -623,6 +707,7 @@ class WebsiteGenerationService
 
             return [
                 'heading' => $heading,
+                'heading_key' => $headingKey,
                 'links' => $links,
                 'layout' => $layout,
                 'fact_ids' => $factIds,
@@ -637,7 +722,7 @@ class WebsiteGenerationService
      * @param  array<int, BusinessSource>  $selectedImages
      * @return array<string, mixed>
      */
-    private function buildGalleryContent(string $headingKey, string $layout, array $allFacts, array $selectedImages): array
+    public function buildGalleryContent(string $headingKey, string $layout, array $allFacts, array $selectedImages): array
     {
         $businessName = $this->firstConfirmedValue($allFacts, 'business_name') ?? 'Business';
         $items = [];
@@ -651,6 +736,7 @@ class WebsiteGenerationService
 
         return [
             'heading' => WebsiteSection::HEADING_MAP[$headingKey] ?? 'Gallery',
+            'heading_key' => $headingKey,
             'layout' => $layout,
             'items' => $items,
         ];
@@ -659,7 +745,7 @@ class WebsiteGenerationService
     /**
      * @param  array<int, array{id: int, fact_ids: array<int, int>, field: string, value: string}>  $facts
      */
-    private function firstConfirmedValue(array $facts, string $field): ?string
+    public function firstConfirmedValue(array $facts, string $field): ?string
     {
         foreach ($facts as $fact) {
             if ($fact['field'] === $field) {
@@ -674,7 +760,7 @@ class WebsiteGenerationService
      * @param  array<int, array{id: int, fact_ids: array<int, int>, field: string, value: string}>  $facts
      * @return array<int, int>
      */
-    private function collectFactIds(array $facts): array
+    public function collectFactIds(array $facts): array
     {
         $ids = [];
         foreach ($facts as $fact) {
@@ -684,7 +770,7 @@ class WebsiteGenerationService
         return array_values(array_unique($ids));
     }
 
-    private function safeHttpUrl(?string $url): ?string
+    public function safeHttpUrl(?string $url): ?string
     {
         if ($url === null || trim($url) === '') {
             return null;

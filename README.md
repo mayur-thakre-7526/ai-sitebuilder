@@ -33,22 +33,21 @@ Currently under development (Phase 1 foundation complete).
   - Up to 5 photos (`JPG`, `JPEG`, `PNG`, `WebP`, max `5 MB` each)
   - `25 MB` combined upload size limit stored privately on the `local` filesystem disk (`storage/app/private`)
 - AI website generation from owner-confirmed facts with theme selection (`classic`, `professional`, `modern`), database persistence (`websites` and `website_sections`), reusable Blade section templates, and owner-only private preview (`WebsiteController`, `WebsiteGenerationService`, `Website`, `WebsiteSection`)
-- Automated foundation, authentication, onboarding, research, fact verification, and website generation tests
+- Interactive website editor with section customization, theme switching, visibility/order controls, optional section addition, gallery photo selection, single-section AI regeneration, and explicit outdated-draft synchronization (`WebsiteEditorController`, `WebsiteEditorService`)
+- Automated foundation, authentication, onboarding, research, fact verification, website generation, and website editor tests
 
-*(Note: Website editing, section regeneration, public publishing, password reset, email verification, and live browser visual verification are not implemented/verified yet. Business fact confirmation represents owner approval of source-backed evidence, not independent third-party verification. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
+*(Note: Public website publishing, custom domains, password reset, email verification, and live browser visual verification are not implemented/verified yet. Business fact confirmation represents owner approval of source-backed evidence, not independent third-party verification. Note for local PHP setup: ensure `upload_max_filesize` and `post_max_size` in `php.ini` exceed the 10 MB / 25 MB application limits if uploading larger test files.)*
 
 ## Source Processing & External APIs
-- **Gemini Configuration:** Set `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`) in `.env`. Used via Laravel HTTP Client (`x-goog-api-key` header) for PDF/image extraction and structured website planning.
+- **Gemini Configuration:** Set `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`) in `.env`. Used via Laravel HTTP Client (`x-goog-api-key` header) for PDF/image extraction, full-site planning, and single-section regeneration.
 - **Tavily Web Search Configuration:** Set `TAVILY_API_KEY` in `.env` (`Authorization: Bearer` header, `POST https://api.tavily.com/search` with `search_depth: basic` and `include_answer: false`) for up to 2 bounded queries (max 5 results each) per research run. Free-tier Tavily plans have monthly credit and rate limits (`HTTP 429` / `432`), so queries are bounded and deduplicated.
 - **Supported Extraction Formats:** `TXT` and `CSV` (native PHP parsing), `PDF` and `JPG`/`JPEG`/`PNG`/`WebP` (Gemini multimodal input), and public `http://`/`https://` web pages (SSRF-guarded `SafeUrlFetcher` + PHP DOM).
 - **Blocked Websites Fallback:** Social/Google Business profiles that return HTTP 401/403/429, login gates, or CAPTCHAs are marked `blocked` cleanly without bypassing restrictions; owners can paste text or upload a screenshot manually.
 - **Partial Failure Handling:** Each source runs independently outside long database transactions; if one source or search query fails or returns empty results, previously saved sources/results remain preserved and failed sources can be retried individually.
-- **Consent & Privacy:** External processing requires explicit server-validated user consent before sending uploaded documents/images to Gemini or business name/city to Tavily. All extracted outputs remain unverified evidence until Phase 5.
+- **Consent & Privacy:** External processing requires explicit server-validated user consent before sending uploaded documents/images or confirmed section facts to Gemini or business name/city to Tavily.
 
 ## Planned Features
-- Website editing
-- Section regeneration
-- Public website publishing
+- Public website publishing (Phase 8)
 
 ## Identity Review & Fact Verification Workflow
 1. **Confirm Identity (`/businesses/{id}/identity`):** Review collected sources individually (`accepted`, `rejected`, `unreviewed`) to avoid mixing similarly named businesses in different cities.
@@ -59,7 +58,12 @@ Currently under development (Phase 1 foundation complete).
 ## AI Website Generation & Private Preview
 1. **Generate (`/businesses/{id}/website/generate`):** Available once business identity and facts are confirmed and all source evidence remains valid. Owners optionally select uploaded photos for the gallery and grant AI consent.
 2. **Controlled Planning & Themes:** Gemini selects a theme (`classic`, `professional`, or `modern`), section order, predefined headings, layouts, and confirmed fact IDs—never raw HTML or new business facts.
-3. **Private Preview (`/websites/{id}/preview`):** Renders the standalone website (`hero`, `about`, `services`, `products`, `pricing`, `gallery`, `business_hours`, `location`, `contact`, `social_links`) for the authenticated owner only, serving selected private photos through an authorized owner-only route while leaving the site in `draft` status until Phase 7 publishing.
+3. **Private Preview (`/websites/{id}/preview`):** Renders the standalone website (`hero`, `about`, `services`, `products`, `pricing`, `gallery`, `business_hours`, `location`, `contact`, `social_links`) for the authenticated owner only, serving selected private photos through an authorized owner-only route while leaving the site in `draft` status until Phase 8 publishing.
+
+## Website Editor & Draft Synchronization
+1. **Editor (`/websites/{id}/edit`):** Owners can switch themes (`classic`, `professional`, `modern`) without regenerating the site, show/hide optional sections (Hero remains required), reorder sections (`Move Up` / `Move Down`), add eligible missing sections, customize headings/layouts/item order from confirmed facts, and attach or remove private gallery photos (removed photos immediately lose preview access).
+2. **Single-Section AI Regeneration (`POST /websites/{id}/sections/{section}/regenerate`):** With explicit consent and optional style preference (`concise`, `professional`, `detailed`), sends Gemini only confirmed facts relevant to that section and validates the response against `WebsiteSection` allowlists and `expected_section_hash` / transactional lock checks so unrelated sections and newer manual edits stay preserved.
+3. **Draft Synchronization (`POST /websites/{id}/synchronize`):** When business facts change after generation, the draft shows an outdated warning and offers **"Update website with confirmed information"** once facts are finalized again—updating sections with current confirmed values while preserving theme, slug, ordering, and compatible layouts (and hiding sections that no longer have confirmed facts). Remaining publishing capabilities stay deferred to Phase 8.
 
 ## Local Setup
 

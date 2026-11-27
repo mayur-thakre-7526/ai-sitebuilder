@@ -217,4 +217,35 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Show loading feedback and prevent duplicate submits during AI section regeneration or synchronization.
+    const regenerateForm = document.querySelector('[data-regenerate-form]');
+    if (regenerateForm) {
+        regenerateForm.addEventListener('submit', () => {
+            const submitButton = regenerateForm.querySelector('[data-regenerate-submit]');
+            const loadingText = document.getElementById('regenerate-loading');
+
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.classList.add('opacity-60', 'cursor-not-allowed');
+                submitButton.textContent = 'Regenerating Section...';
+            }
+
+            if (loadingText) {
+                loadingText.classList.remove('hidden');
+            }
+        });
+    }
+
+    const syncForm = document.querySelector('[data-sync-form]');
+    if (syncForm) {
+        syncForm.addEventListener('submit', () => {
+            const submitButton = syncForm.querySelector('[data-sync-submit]');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.classList.add('opacity-60', 'cursor-not-allowed');
+                submitButton.textContent = 'Updating Draft...';
+            }
+        });
+    }
 });

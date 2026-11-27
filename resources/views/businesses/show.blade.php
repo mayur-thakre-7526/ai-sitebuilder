@@ -89,6 +89,12 @@
                         >
                             View Website
                         </a>
+                        <a
+                            href="{{ route('websites.edit', $business->website) }}"
+                            class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-xs transition-colors hover:bg-[#F8FAFC]"
+                        >
+                            Edit Website
+                        </a>
                     @elseif ($business->hasConfirmedFacts())
                         <a
                             href="{{ route('businesses.website.create', $business) }}"

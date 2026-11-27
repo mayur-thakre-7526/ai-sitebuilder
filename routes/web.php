@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FactController;
 use App\Http\Controllers\ResearchController;
 use App\Http\Controllers\WebsiteController;
+use App\Http\Controllers\WebsiteEditorController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -74,4 +75,28 @@ Route::middleware('auth')->group(function () {
         ->name('websites.preview');
     Route::get('/websites/{website}/images/{source}', [WebsiteController::class, 'previewImage'])
         ->name('websites.images.show');
+
+    Route::get('/websites/{website}/edit', [WebsiteEditorController::class, 'edit'])
+        ->name('websites.edit');
+    Route::patch('/websites/{website}/theme', [WebsiteEditorController::class, 'updateTheme'])
+        ->middleware('throttle:30,1')
+        ->name('websites.theme.update');
+    Route::post('/websites/{website}/sections', [WebsiteEditorController::class, 'addSection'])
+        ->middleware('throttle:30,1')
+        ->name('websites.sections.store');
+    Route::patch('/websites/{website}/sections/{section}', [WebsiteEditorController::class, 'updateSection'])
+        ->middleware('throttle:30,1')
+        ->name('websites.sections.update');
+    Route::patch('/websites/{website}/sections/{section}/visibility', [WebsiteEditorController::class, 'toggleVisibility'])
+        ->middleware('throttle:60,1')
+        ->name('websites.sections.visibility');
+    Route::post('/websites/{website}/sections/{section}/move', [WebsiteEditorController::class, 'moveSection'])
+        ->middleware('throttle:60,1')
+        ->name('websites.sections.move');
+    Route::post('/websites/{website}/sections/{section}/regenerate', [WebsiteEditorController::class, 'regenerateSection'])
+        ->middleware('throttle:15,1')
+        ->name('websites.sections.regenerate');
+    Route::post('/websites/{website}/synchronize', [WebsiteEditorController::class, 'synchronize'])
+        ->middleware('throttle:15,1')
+        ->name('websites.synchronize');
 });
