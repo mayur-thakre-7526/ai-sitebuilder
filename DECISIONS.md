@@ -45,8 +45,9 @@
 - Generate structured website content using AI strictly from verified facts and render generated, edited, and published content through controlled Blade templates.
 - Avoid dashboard N+1 queries on fact/website status checks by reusing eager-loaded `facts` relations in `Business::confirmedFacts()` and `FactVerificationService::canFinalize()`, and computing status summaries cleanly inside `WebsitePublishingService::statusSummary()`.
 - Display a reusable `x-workflow-steps` progress component backed by actual persisted state, keep long titles/URLs wrapped cleanly on narrow mobile screens, and retain synchronous HTTP execution for the MVP (deferred queues/workers until scale requires async jobs).
+- Align `composer.json` (`"php": "^8.4"` + explicit `ext-*` requirements), root `php.ini` (`12M`/`30M`/`256M`/`120s`), and `bootstrap/app.php` `$middleware->trustProxies(at: '*')` with locked Symfony `>=8.4.1` packages and Railway Railpack HTTPS/FrankenPHP + `/app/storage/app/private` volume deployment requirements cleanly documented in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## What's Next
-- Manual Chrome responsive visual QA across `1440px`–`320px`, real-business demo recording, and production hosting deployment (Task 9.2)
+- Manual Railway deployment (per [`DEPLOYMENT.md`](DEPLOYMENT.md)), live Chrome responsive QA across `1440px`–`320px`, and real-business demo submission (Task 9.2B)
 
 *(This document reflects the verified implementation at the end of Task 9.1; live browser visual testing and internet hosting deployment remain pending.)*
