@@ -16,7 +16,7 @@
                     </span>
                 @endif
 
-                <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-5xl {{ $themeConfig['heading_class'] }}">
+                <h1 class="mt-3 break-words text-3xl font-bold tracking-tight sm:text-5xl {{ $themeConfig['heading_class'] }}">
                     {{ $content['heading'] ?? 'Business Website' }}
                 </h1>
 

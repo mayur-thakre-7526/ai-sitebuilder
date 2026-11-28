@@ -46,6 +46,8 @@
                 </div>
             @endif
 
+            <x-workflow-steps :business="$business" current="facts" />
+
             <div class="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs sm:p-8">
                 <p class="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">Step 1 of Verification</p>
                 <h1 id="identity-heading" class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">

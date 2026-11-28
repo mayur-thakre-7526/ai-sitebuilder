@@ -21,7 +21,7 @@
                                 href="{{ $url }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center rounded-lg px-4 py-2 text-xs font-semibold {{ $themeConfig['button_secondary_class'] }}"
+                                class="inline-flex max-w-full break-all items-center rounded-lg px-4 py-2 text-xs font-semibold {{ $themeConfig['button_secondary_class'] }}"
                             >
                                 {{ parse_url($url, PHP_URL_HOST) ?: $url }}
                             </a>

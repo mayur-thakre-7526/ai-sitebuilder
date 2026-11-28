@@ -54,6 +54,7 @@ class ResearchController extends Controller
         $validated = $request->validate([
             'consent' => ['accepted'],
             'confirmed_name' => ['nullable', 'string', 'max:255'],
+            'confirmed_city' => ['nullable', 'string', 'max:150'],
         ], [
             'consent.accepted' => 'Please confirm permission to send your submitted details and files to the configured AI and search providers.',
         ]);
@@ -76,6 +77,11 @@ class ResearchController extends Controller
             $confirmedName = isset($validated['confirmed_name']) ? trim((string) $validated['confirmed_name']) : '';
             if ($confirmedName !== '' && trim((string) $business->name) === '') {
                 $business->name = $confirmedName;
+            }
+
+            $confirmedCity = isset($validated['confirmed_city']) ? trim((string) $validated['confirmed_city']) : '';
+            if ($confirmedCity !== '' && trim((string) $business->city) === '') {
+                $business->city = $confirmedCity;
             }
 
             $business->facts_confirmed_at = null;

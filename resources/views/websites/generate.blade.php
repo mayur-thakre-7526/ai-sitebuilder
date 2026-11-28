@@ -37,6 +37,8 @@
                 </div>
             @endif
 
+            <x-workflow-steps :business="$business" current="generate" />
+
             <div class="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xs sm:p-8">
                 <p class="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">Phase 6 &middot; Website Generation</p>
                 <h1 id="generate-heading" class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">

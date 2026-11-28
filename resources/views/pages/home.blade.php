@@ -155,16 +155,16 @@
         </div>
     </section>
 
-    {{-- Features (Planned Product Workflow) Section --}}
+    {{-- Features (Complete Product Workflow) Section --}}
     <section id="features" aria-labelledby="features-heading" class="border-y border-[#E2E8F0] bg-[#FFFFFF] py-16 sm:py-20">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="max-w-2xl">
-                <p class="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">Planned Workflow</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-[#4F46E5]">Complete Workflow</p>
                 <h2 id="features-heading" class="mt-2 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
                     Capabilities designed for small businesses
                 </h2>
                 <p class="mt-3 text-base text-[#64748B]">
-                    Each stage of the planned AI SiteBuilder workflow focuses on accuracy, clarity, and easy editing.
+                    Every stage of the AI SiteBuilder workflow focuses on accuracy, clarity, and easy editing.
                 </p>
             </div>
 

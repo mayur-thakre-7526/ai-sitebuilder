@@ -207,9 +207,21 @@ class WebsitePublishingService
      */
     public function statusSummary(Website $website): array
     {
+        $website->loadMissing(['business', 'sections']);
+        $business = $website->business;
+        $dataset = $business !== null ? $this->generationService->prepareApprovedDataset($business) : null;
+
         $isPublished = $website->isPublished();
-        $isOutdated = $this->generationService->isWebsiteOutdated($website);
-        $hasUnpublished = $isPublished && $this->hasUnpublishedChanges($website);
+        $isOutdated = $business === null
+            || ! $business->hasConfirmedFacts()
+            || ! $this->generationService->verifyEligibility($business)['eligible']
+            || ($dataset !== null && $website->facts_hash !== $dataset['hash']);
+
+        $publishedHash = (string) ($website->published_content['content_hash'] ?? '');
+        $hasUnpublished = $isPublished && (
+            $publishedHash === ''
+            || ! hash_equals($publishedHash, $this->computeDraftContentHash($website, $dataset))
+        );
 
         if ($isOutdated && ! $isPublished) {
             return [

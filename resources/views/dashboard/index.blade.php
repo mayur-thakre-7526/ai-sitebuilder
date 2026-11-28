@@ -23,7 +23,7 @@
                         My Websites
                     </h1>
                     <p class="mt-1 text-sm text-[#64748B]">
-                        Business intake drafts and collected sources ready for upcoming processing.
+                        Manage your businesses, verified business facts, website drafts, and published websites.
                     </p>
                 </div>
 

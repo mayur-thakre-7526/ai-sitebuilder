@@ -112,7 +112,9 @@ class FactVerificationService
             $reasons[] = 'Business identity must be confirmed before finalizing facts.';
         }
 
-        $facts = $business->facts()->with('source')->get();
+        $facts = $business->relationLoaded('facts')
+            ? $business->facts->loadMissing('source')
+            : $business->facts()->with('source')->get();
 
         $hasConfirmedName = $facts->contains(
             fn (BusinessFact $fact) => $fact->field === 'business_name' && $fact->status === BusinessFact::STATUS_CONFIRMED

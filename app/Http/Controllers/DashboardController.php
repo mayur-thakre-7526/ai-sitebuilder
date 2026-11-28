@@ -12,7 +12,7 @@ class DashboardController extends Controller
     {
         $businesses = $request->user()
             ->businesses()
-            ->with(['website.sections', 'facts.source', 'sources'])
+            ->with(['website.sections', 'facts.source', 'sources.facts'])
             ->latest()
             ->get();
 

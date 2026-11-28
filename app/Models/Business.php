@@ -82,6 +82,13 @@ class Business extends Model
      */
     public function confirmedFacts(): Collection
     {
+        if ($this->relationLoaded('facts')) {
+            return $this->facts
+                ->where('status', BusinessFact::STATUS_CONFIRMED)
+                ->sortBy([['field', 'asc'], ['id', 'asc']])
+                ->values();
+        }
+
         return $this->facts()
             ->with('source')
             ->where('status', BusinessFact::STATUS_CONFIRMED)

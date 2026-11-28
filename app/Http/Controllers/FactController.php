@@ -180,6 +180,7 @@ class FactController extends Controller
         $business->load([
             'sources' => fn ($query) => $query->orderBy('id'),
             'facts' => fn ($query) => $query->with('source')->orderBy('field')->orderBy('id'),
+            'website',
         ]);
 
         $facts = $business->facts;

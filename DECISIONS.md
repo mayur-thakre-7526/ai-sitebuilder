@@ -39,16 +39,14 @@
 - Avoid custom domains and drag-and-drop visual page builders during the initial MVP in favor of structured, reliable templates.
 - Defer password reset and email verification flows until core onboarding, AI generation, and publishing workflows are complete (no broken reset links are shown in the UI).
 
-## Planned Architecture
-*(The workflow below describes planned application behavior for upcoming phases; only the Laravel foundation, MySQL setup, base Blade layout, and landing page are implemented so far.)*
-
-- Collect business information, links, documents, and photos from the user.
-- Extract and store source-backed facts with clear provenance.
-- Ask the user to confirm or resolve uncertain or conflicting information.
-- Generate structured website content using AI strictly from verified facts.
-- Render generated and edited content through controlled Blade templates.
+## Implemented Architecture & Task 9.1 Finalization
+- Collect business information, links, documents, and photos from the user (including optional `confirmed_name` + `confirmed_city` discovery during research for URL-only/PDF-only/photo-only inputs).
+- Extract and store source-backed facts with clear provenance, asking the owner to confirm identity and resolve differing phone/address/pricing conflicts before final approval.
+- Generate structured website content using AI strictly from verified facts and render generated, edited, and published content through controlled Blade templates.
+- Avoid dashboard N+1 queries on fact/website status checks by reusing eager-loaded `facts` relations in `Business::confirmedFacts()` and `FactVerificationService::canFinalize()`, and computing status summaries cleanly inside `WebsitePublishingService::statusSummary()`.
+- Display a reusable `x-workflow-steps` progress component backed by actual persisted state, keep long titles/URLs wrapped cleanly on narrow mobile screens, and retain synchronous HTTP execution for the MVP (deferred queues/workers until scale requires async jobs).
 
 ## What's Next
-- End-to-end real-business demo verification, responsive browser QA, and production deployment readiness review (Phase 9)
+- Manual Chrome responsive visual QA across `1440px`–`320px`, real-business demo recording, and production hosting deployment (Task 9.2)
 
-*(This document will be updated as later phases are designed and implemented.)*
+*(This document reflects the verified implementation at the end of Task 9.1; live browser visual testing and internet hosting deployment remain pending.)*

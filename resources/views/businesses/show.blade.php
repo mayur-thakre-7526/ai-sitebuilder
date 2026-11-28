@@ -52,6 +52,8 @@
                 </div>
             @endif
 
+            <x-workflow-steps :business="$business" current="business" />
+
             <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <a
                     href="{{ route('dashboard') }}"
@@ -167,19 +169,39 @@
                 <form method="POST" action="{{ route('businesses.research.start', $business) }}" class="mt-5 space-y-4">
                     @csrf
 
-                    @if (trim((string) $business->name) === '')
-                        <div class="max-w-md">
-                            <label for="confirmed_name" class="block text-sm font-medium text-[#0F172A]">
-                                Business name for web search (optional)
-                            </label>
-                            <input
-                                id="confirmed_name"
-                                name="confirmed_name"
-                                type="text"
-                                value="{{ old('confirmed_name') }}"
-                                placeholder="Enter business name to enable web search"
-                                class="mt-1.5 block w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#0F172A] shadow-xs focus:border-[#4F46E5] focus:outline-2 focus:outline-offset-0 focus:outline-[#4F46E5]"
-                            >
+                    @if (trim((string) $business->name) === '' || trim((string) $business->city) === '')
+                        <div class="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+                            @if (trim((string) $business->name) === '')
+                                <div>
+                                    <label for="confirmed_name" class="block text-sm font-medium text-[#0F172A]">
+                                        Business name for web search (optional)
+                                    </label>
+                                    <input
+                                        id="confirmed_name"
+                                        name="confirmed_name"
+                                        type="text"
+                                        value="{{ old('confirmed_name') }}"
+                                        placeholder="Enter business name to enable web search"
+                                        class="mt-1.5 block w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#0F172A] shadow-xs focus:border-[#4F46E5] focus:outline-2 focus:outline-offset-0 focus:outline-[#4F46E5]"
+                                    >
+                                </div>
+                            @endif
+
+                            @if (trim((string) $business->city) === '')
+                                <div>
+                                    <label for="confirmed_city" class="block text-sm font-medium text-[#0F172A]">
+                                        City / location (optional)
+                                    </label>
+                                    <input
+                                        id="confirmed_city"
+                                        name="confirmed_city"
+                                        type="text"
+                                        value="{{ old('confirmed_city') }}"
+                                        placeholder="e.g., Pune"
+                                        class="mt-1.5 block w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#0F172A] shadow-xs focus:border-[#4F46E5] focus:outline-2 focus-visible:outline-offset-0 focus:outline-[#4F46E5]"
+                                    >
+                                </div>
+                            @endif
                         </div>
                     @endif
 
